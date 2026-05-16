@@ -1,0 +1,1893 @@
+[4mBASH_BUILTINS[24m(1)                       General Commands Manual                      [4mBASH_BUILTINS[24m(1)
+
+[1mNAME[0m
+       :,  .,  [,  alias, bg, bind, break, builtin, caller, cd, command, compgen, complete, compopt,
+       continue, declare, dirs, disown, echo, enable, eval,  exec,  exit,  export,  false,  fc,  fg,
+       getopts,  hash,  help, history, jobs, kill, let, local, logout, mapfile, popd, printf, pushd,
+       pwd, read, readarray, readonly, return, set, shift,  shopt,  source,  suspend,  test,  times,
+       trap,  true, type, typeset, ulimit, umask, unalias, unset, wait - bash built-in commands, see
+       [1mbash[22m(1)
+
+[1mBASH BUILTIN COMMANDS[0m
+       Unless otherwise noted, each builtin command documented in this section as accepting  options
+       preceded  by  [1m- [22maccepts [1m-- [22mto signify the end of the options.  The [1m:[22m, [1mtrue[22m, [1mfalse[22m, and [1mtest[22m/[1m[[0m
+       builtins do not accept options and do not treat [1m--  [22mspecially.   The  [1mexit[22m,  [1mlogout[22m,  [1mreturn[22m,
+       [1mbreak[22m,  [1mcontinue[22m, [1mlet[22m, and [1mshift [22mbuiltins accept and process arguments beginning with [1m- [22mwith‐
+       out requiring [1m--[22m.  Other builtins that accept arguments but are not  specified  as  accepting
+       options  interpret  arguments  beginning  with [1m- [22mas invalid options and require [1m-- [22mto prevent
+       this interpretation.
+
+       [1m: [22m[[4marguments[24m]
+              No effect; the command does nothing beyond  expanding  [4marguments[24m  and  performing  any
+              specified redirections.  The return status is zero.
+
+       [1m. [22m[[1m-p [4m[22mpath[24m] [4mfilename[24m [[4marguments[24m]
+       [1msource [22m[[1m-p [4m[22mpath[24m] [4mfilename[24m [[4marguments[24m]
+              The  [1m.  [22mcommand ([1msource[22m) reads and execute commands from [4mfilename[24m in the current shell
+              environment and returns the exit status of the last command executed from [4mfilename[24m.
+
+              If [4mfilename[24m does not contain a slash, [1m. [22msearches for it.  If the  [1m-p  [22moption  is  sup‐
+              plied,  [1m.  [22mtreats [4mpath[24m as a colon-separated list of directories in which to find [4mfile‐[0m
+              [4mname[24m; otherwise, [1m. [22muses the entries in [1mPATH [22mto find the directory containing [4mfilename[24m.
+              [4mfilename[24m does not need to be executable.  When [1mbash [22mis not in posix mode, it  searches
+              the  current  directory if [4mfilename[24m is not found in [1mPATH[22m, but does not search the cur‐
+              rent directory if [1m-p [22mis supplied.  If the [1msourcepath [22moption to the [1mshopt [22mbuiltin  com‐
+              mand is turned off, [1m. [22mdoes not search [1mPATH[22m.
+
+              If  any [4marguments[24m are supplied, they become the positional parameters when [4mfilename[24m is
+              executed.  Otherwise the positional parameters are unchanged.
+
+              If the [1m-T [22moption is enabled, [1m. [22minherits any trap on [1mDEBUG[22m; if it  is  not,  any  [1mDEBUG[0m
+              trap  string  is  saved and restored around the call to [1m.[22m, and [1m. [22munsets the [1mDEBUG [22mtrap
+              while it executes.  If [1m-T [22mis not set, and the sourced file changes the [1mDEBUG [22mtrap, the
+              new value persists after [1m. [22mcompletes.  The return status is the  status  of  the  last
+              command  executed from [4mfilename[24m (0 if no commands are executed), and non-zero if [4mfile‐[0m
+              [4mname[24m is not found or cannot be read.
+
+       [1malias [22m[[1m-p[22m] [[4mname[24m[=[4mvalue[24m] ...]
+              With no arguments or with the [1m-p [22moption, [1malias [22mprints the list of aliases in the  form
+              [1malias [4m[22mname[24m=[4mvalue[24m on standard output.  When arguments are supplied, define an alias for
+              each  [4mname[24m whose [4mvalue[24m is given.  A trailing space in [4mvalue[24m causes the next word to be
+              checked for alias substitution when the alias is expanded during command parsing.  For
+              each [4mname[24m in the argument list for which no [4mvalue[24m is  supplied,  print  the  name  and
+              value  of the alias [4mname[24m.  [1malias [22mreturns true unless a [4mname[24m is given (without a corre‐
+              sponding =[4mvalue[24m) for which no alias has been defined.
+
+       [1mbg [22m[[4mjobspec[24m ...]
+              Resume each suspended job [4mjobspec[24m in the background, as if it had been started with [1m&[22m.
+              If [4mjobspec[24m is not present, the shell uses its notion of the [4mcurrent[24m [4mjob[24m.   [1mbg  [4m[22mjobspec[0m
+              returns  0  unless  run when job control is disabled or, when run with job control en‐
+              abled, any specified [4mjobspec[24m was not found or was started without job control.
+
+       [1mbind [22m[[1m-m [4m[22mkeymap[24m] [[1m-lsvSVX[22m]
+       [1mbind [22m[[1m-m [4m[22mkeymap[24m] [[1m-q [4m[22mfunction[24m] [[1m-u [4m[22mfunction[24m] [[1m-r [4m[22mkeyseq[24m]
+       [1mbind [22m[[1m-m [4m[22mkeymap[24m] [1m-f [4m[22mfilename[0m
+       [1mbind [22m[[1m-m [4m[22mkeymap[24m] [1m-x [4m[22mkeyseq[24m[:] [4mshell-command[0m
+       [1mbind [22m[[1m-m [4m[22mkeymap[24m] [4mkeyseq[24m:[4mfunction-name[0m
+       [1mbind [22m[[1m-m [4m[22mkeymap[24m] [1m-p[22m|[1m-P [22m[[4mreadline-command[24m]
+       [1mbind [22m[[1m-m [4m[22mkeymap[24m] [4mkeyseq[24m:[4mreadline-command[0m
+       [1mbind [4m[22mreadline-command-line[0m
+              Display current [1mreadline [22mkey and function bindings, bind a key sequence to a  [1mreadline[0m
+              function  or macro or to a shell command, or set a [1mreadline [22mvariable.  Each non-option
+              argument is a key binding or command as it would appear in a  [1mreadline  [22minitialization
+              file  such as [4m.inputrc[24m, but each binding or command must be passed as a separate argu‐
+              ment; e.g., \C-x\C-r: re-read-init-file.  In the following descriptions, output avail‐
+              able to be re-read is formatted as commands that would appear in a  [1mreadline  [22minitial‐
+              ization file or that would be supplied as individual arguments to a [1mbind [22mcommand.  Op‐
+              tions, if supplied, have the following meanings:
+              [1m-m [4m[22mkeymap[0m
+                     Use [4mkeymap[24m as the keymap to be affected by the subsequent bindings.  Acceptable
+                     [4mkeymap[24m  names  are  [4memacs,[24m [4memacs-standard,[24m [4memacs-meta,[24m [4memacs-ctlx,[24m [4mvi,[24m [4mvi-move,[0m
+                     [4mvi-command[24m, and [4mvi-insert[24m.  [4mvi[24m is equivalent to [4mvi-command[24m ([4mvi-move[24m is  also  a
+                     synonym); [4memacs[24m is equivalent to [4memacs-standard[24m.
+              [1m-l     [22mList the names of all [1mreadline [22mfunctions.
+              [1m-p     [22mDisplay  [1mreadline  [22mfunction  names  and bindings in such a way that they can be
+                     used as an argument to a subsequent [1mbind [22mcommand or in a  [1mreadline  [22minitializa‐
+                     tion  file.   If  arguments remain after option processing, [1mbind [22mtreats them as
+                     [1mreadline [22mcommand names and restricts output to those names.
+              [1m-P     [22mList current [1mreadline [22mfunction names and bindings.  If arguments  remain  after
+                     option  processing,  [1mbind  [22mtreats  them as [1mreadline [22mcommand names and restricts
+                     output to those names.
+              [1m-s     [22mDisplay [1mreadline [22mkey sequences bound to macros and the strings they  output  in
+                     such a way that they can be used as an argument to a subsequent [1mbind [22mcommand or
+                     in a [1mreadline [22minitialization file.
+              [1m-S     [22mDisplay [1mreadline [22mkey sequences bound to macros and the strings they output.
+              [1m-v     [22mDisplay  [1mreadline [22mvariable names and values in such a way that they can be used
+                     as an argument to a subsequent [1mbind [22mcommand or  in  a  [1mreadline  [22minitialization
+                     file.
+              [1m-V     [22mList current [1mreadline [22mvariable names and values.
+              [1m-f [4m[22mfilename[0m
+                     Read key bindings from [4mfilename[24m.
+              [1m-q [4m[22mfunction[0m
+                     Display key sequences that invoke the named [1mreadline [4m[22mfunction[24m.
+              [1m-u [4m[22mfunction[0m
+                     Unbind all key sequences bound to the named [1mreadline [4m[22mfunction[24m.
+              [1m-r [4m[22mkeyseq[0m
+                     Remove any current binding for [4mkeyseq[24m.
+              [1m-x [4m[22mkeyseq[24m[1m[: ][4m[22mshell-command[0m
+                     Cause  [4mshell-command[24m  to be executed whenever [4mkeyseq[24m is entered.  The separator
+                     between [4mkeyseq[24m and [4mshell-command[24m is either whitespace  or  a  colon  optionally
+                     followed  by whitespace.  If the separator is whitespace, [4mshell-command[24m must be
+                     enclosed in double quotes and [1mreadline [22mexpands any of its special backslash-es‐
+                     capes in [4mshell-command[24m before saving it.  If the separator is a colon, any  en‐
+                     closing  double  quotes  are optional, and [1mreadline [22mdoes not expand the command
+                     string before saving it.  Since the entire key binding  expression  must  be  a
+                     single argument, it should be enclosed in single quotes.  When [4mshell-command[24m is
+                     executed,  the  shell  sets  the  [1mREADLINE_LINE [22mvariable to the contents of the
+                     [1mreadline [22mline buffer and the [1mREADLINE_POINT [22mand [1mREADLINE_MARK [22mvariables to  the
+                     current  location  of  the  insertion  point and the saved insertion point (the
+                     mark), respectively.  The shell assigns any numeric argument the user  supplied
+                     to  the [1mREADLINE_ARGUMENT [22mvariable.  If there was no argument, that variable is
+                     not set.  If the executed command changes the value of  any  of  [1mREADLINE_LINE[22m,
+                     [1mREADLINE_POINT[22m,  or  [1mREADLINE_MARK[22m,  those  new values will be reflected in the
+                     editing state.
+              [1m-X     [22mList all key sequences bound to shell commands and the associated commands in a
+                     format that can be reused as an argument to a subsequent [1mbind [22mcommand.
+
+              The return value is 0 unless an unrecognized option is supplied or an error occurred.
+
+       [1mbreak [22m[[4mn[24m]
+              Exit from within a [1mfor[22m, [1mwhile[22m, [1muntil[22m, or [1mselect [22mloop.  If [4mn[24m is specified, [1mbreak  [22mexits
+              [4mn[24m  enclosing  loops.   [4mn[24m  must  be  ≥ 1.  If [4mn[24m is greater than the number of enclosing
+              loops, all enclosing loops are exited.  The return value is 0 unless [4mn[24m is not  greater
+              than or equal to 1.
+
+       [1mbuiltin [4m[22mshell-builtin[24m [[4marguments[24m]
+              Execute  the  specified  shell builtin [4mshell-builtin[24m, passing it [4marguments[24m, and return
+              its exit status.  This is useful when defining a function whose name is the same as  a
+              shell builtin, retaining the functionality of the builtin within the function.  The [1mcd[0m
+              builtin  is  commonly redefined this way.  The return status is false if [4mshell-builtin[0m
+              is not a shell builtin command.
+
+       [1mcaller [22m[[4mexpr[24m]
+              Returns the context of any active subroutine call (a shell function or a  script  exe‐
+              cuted with the [1m. [22mor [1msource [22mbuiltins).
+
+              Without  [4mexpr[24m, [1mcaller [22mdisplays the line number and source filename of the current sub‐
+              routine call.  If a non-negative integer is supplied as [4mexpr[24m, [1mcaller [22mdisplays the line
+              number, subroutine name, and source file corresponding to that position in the current
+              execution call stack.  This extra information may be used, for  example,  to  print  a
+              stack trace.  The current frame is frame 0.
+
+              The return value is 0 unless the shell is not executing a subroutine call or [4mexpr[24m does
+              not correspond to a valid position in the call stack.
+
+       [1mcd [22m[[1m-L[22m] [[1m-@[22m] [[4mdir[24m]
+       [1mcd -P [22m[[1m-e[22m] [[1m-@[22m] [[4mdir[24m]
+              Change  the  current  directory to [4mdir[24m.  if [4mdir[24m is not supplied, the value of the [1mHOME[0m
+              shell variable is used as [4mdir[24m.  The variable [1mCDPATH [22mexists, and  [4mdir[24m  does  not  begin
+              with  a slash (/), [1mcd [22muses it as a search path: the shell searches each directory name
+              in [1mCDPATH [22mfor [4mdir[24m.  Alternative directory names in [1mCDPATH [22mare  separated  by  a  colon
+              (:).  A null directory name in [1mCDPATH [22mis the same as the current directory, i.e.,
+
+              The  [1m-P [22moption causes [1mcd [22mto use the physical directory structure by resolving symbolic
+              links while traversing [4mdir[24m and before processing instances of [4m..[24m in [4mdir[24m (see also  the
+              [1m-P [22moption to the [1mset [22mbuiltin command).
+
+              The  [1m-L [22moption forces [1mcd [22mto follow symbolic links by resolving the link after process‐
+              ing instances of [4m..[24m in [4mdir[24m.  If [4m..[24m appears in [4mdir[24m, [1mcd [22mprocesses it by removing the im‐
+              mediately previous pathname component from [4mdir[24m, back to a slash or  the  beginning  of
+              [4mdir[24m,  and  verifying that the portion of [4mdir[24m it has processed to that point is still a
+              valid directory name after removing the pathname component.  If it is not a valid  di‐
+              rectory  name, [1mcd [22mreturns a non-zero status.  If neither [1m-L [22mnor [1m-P [22mis supplied, [1mcd [22mbe‐
+              haves as if [1m-L [22mhad been supplied.
+
+              If the [1m-e [22moption is supplied with [1m-P[22m, and [1mcd [22mcannot successfully determine the current
+              working directory after a successful directory change, it returns a non-zero status.
+
+              On systems that support it, the [1m-@ [22moption presents the extended attributes  associated
+              with a file as a directory.
+
+              An argument of [1m- [22mis converted to [1m$OLDPWD [22mbefore attempting the directory change.
+
+              If  [1mcd [22muses a non-empty directory name from [1mCDPATH[22m, or if [1m- [22mis the first argument, and
+              the directory change is successful, [1mcd [22mwrites the absolute pathname of the new working
+              directory to the standard output.
+
+              If the directory change is successful, [1mcd [22msets the value of the [1mPWD [22menvironment  vari‐
+              able  to the new directory name, and sets the [1mOLDPWD [22menvironment variable to the value
+              of the current working directory before the change.
+
+              The return value is true if the directory was successfully changed; false otherwise.
+
+       [1mcommand [22m[[1m-pVv[22m] [4mcommand[24m [[4marg[24m ...]
+              The [1mcommand [22mbuiltin runs [4mcommand[24m with  [4margs[24m  suppressing  the  normal  shell  function
+              lookup for [4mcommand[24m.  Only builtin commands or commands found in the [1mPATH [22mnamed [4mcommand[0m
+              are executed.  If the [1m-p [22moption is supplied, the search for [4mcommand[24m is performed using
+              a default value for [1mPATH [22mthat is guaranteed to find all of the standard utilities.
+
+              If  either  the  [1m-V [22mor [1m-v [22moption is supplied, [1mcommand [22mprints a description of [4mcommand[24m.
+              The [1m-v [22moption displays a single word indicating the command or filename used to invoke
+              [4mcommand[24m; the [1m-V [22moption produces a more verbose description.
+
+              If the [1m-V [22mor [1m-v [22moption is supplied, the exit status is zero if [4mcommand[24m was found,  and
+              non-zero  if not.  If neither option is supplied and an error occurred or [4mcommand[24m can‐
+              not be found, the exit status is 127.  Otherwise,  the  exit  status  of  the  [1mcommand[0m
+              builtin is the exit status of [4mcommand[24m.
+
+       [1mcompgen [22m[[1m-V [4m[22mvarname[24m] [[4moption[24m] [[4mword[24m]
+              Generate  possible  completion matches for [4mword[24m according to the [4moption[24ms, which may be
+              any option accepted by the [1mcomplete [22mbuiltin with the exceptions of [1m-p[22m, [1m-r[22m, [1m-D[22m, [1m-E[22m, and
+              [1m-I[22m, and write the matches to the standard output.
+
+              If the [1m-V [22moption is supplied, [1mcompgen [22mstores the generated completions  into  the  in‐
+              dexed array variable [4mvarname[24m instead of writing them to the standard output.
+
+              When  using  the [1m-F [22mor [1m-C [22moptions, the various shell variables set by the programmable
+              completion facilities, while available, will not have useful values.
+
+              The matches will be generated in the same way as if the programmable  completion  code
+              had  generated  them directly from a completion specification with the same flags.  If
+              [4mword[24m is specified, only those completions matching [4mword[24m will be displayed or stored.
+
+              The return value is true unless an invalid option is supplied, or no matches were gen‐
+              erated.
+
+       [1mcomplete [22m[[1m-abcdefgjksuv[22m] [[1m-o [4m[22mcomp-option[24m] [[1m-DEI[22m] [[1m-A [4m[22maction[24m]
+              [[1m-G [4m[22mglobpat[24m] [[1m-W [4m[22mwordlist[24m] [[1m-F [4m[22mfunction[24m] [[1m-C [4m[22mcommand[24m]
+              [[1m-X [4m[22mfilterpat[24m] [[1m-P [4m[22mprefix[24m] [[1m-S [4m[22msuffix[24m] [4mname[24m [[4mname[24m ...]
+       [1mcomplete -pr [22m[[1m-DEI[22m] [[4mname[24m ...]
+              Specify how arguments to each [4mname[24m should be completed.
+
+              If the [1m-p [22moption is supplied, or if no options or [4mname[24ms are supplied,  print  existing
+              completion specifications in a way that allows them to be reused as input.  The [1m-r [22mop‐
+              tion  removes  a completion specification for each [4mname[24m, or, if no [4mname[24ms are supplied,
+              all completion specifications.
+
+              The [1m-D [22moption indicates that other supplied options and actions should  apply  to  the
+              command completion; that is, completion attempted on a command for which no completion
+              has  previously been defined.  The [1m-E [22moption indicates that other supplied options and
+              actions should apply to command completion; that is, completion attempted on  a  blank
+              line.  The [1m-I [22moption indicates that other supplied options and actions should apply to
+              completion  on  the initial non-assignment word on the line, or after a command delim‐
+              iter such as [1m; [22mor [1m|[22m, which is usually command name completion.   If  multiple  options
+              are  supplied,  the  [1m-D [22moption takes precedence over [1m-E[22m, and both take precedence over
+              [1m-I[22m.  If any of [1m-D[22m, [1m-E[22m, or [1m-I [22mare supplied, any other [4mname[24m arguments are ignored; these
+              completions only apply to the case specified by the option.
+
+              The process of applying these completion specifications when attempting  word  comple‐
+              tion  is described in [4mbash[24m(1).
+
+              Other  options,  if  specified, have the following meanings.  The arguments to the [1m-G[22m,
+              [1m-W[22m, and [1m-X [22moptions (and, if necessary, the [1m-P [22mand [1m-S [22moptions) should be quoted to pro‐
+              tect them from expansion before the [1mcomplete [22mbuiltin is invoked.
+
+              [1m-o [4m[22mcomp-option[0m
+                      The [4mcomp-option[24m controls several aspects of the compspec's behavior beyond the
+                      simple generation of completions.  [4mcomp-option[24m may be one of:
+                      [1mbashdefault[0m
+                              Perform the rest of the default [1mbash [22mcompletions if the compspec  gen‐
+                              erates no matches.
+                      [1mdefault [22mUse  [1mreadline[22m's  default filename completion if the compspec generates
+                              no matches.
+                      [1mdirnames[0m
+                              Perform  directory  name  completion  if  the  compspec  generates  no
+                              matches.
+                      [1mfilenames[0m
+                              Tell [1mreadline [22mthat the compspec generates filenames, so it can perform
+                              any  filename-specific processing (such as adding a slash to directory
+                              names, quoting special characters, or  suppressing  trailing  spaces).
+                              This is intended to be used with shell functions.
+                      [1mfullquote[0m
+                              Tell  [1mreadline  [22mto  quote all the completed words even if they are not
+                              filenames.
+                      [1mnoquote [22mTell [1mreadline [22mnot to quote the completed words if they  are  filenames
+                              (quoting filenames is the default).
+                      [1mnosort  [22mTell  [1mreadline [22mnot to sort the list of possible completions alphabeti‐
+                              cally.
+                      [1mnospace [22mTell [1mreadline [22mnot to append a space (the default) to  words  completed
+                              at the end of the line.
+                      [1mplusdirs[0m
+                              After  generating  any matches defined by the compspec, attempt direc‐
+                              tory name completion and add any matches to the results of  the  other
+                              actions.
+              [1m-A [4m[22maction[0m
+                      The  [4maction[24m may be one of the following to generate a list of possible comple‐
+                      tions:
+                      [1malias   [22mAlias names.  May also be specified as [1m-a[22m.
+                      [1marrayvar[0m
+                              Array variable names.
+                      [1mbinding Readline [22mkey binding names.
+                      [1mbuiltin [22mNames of shell builtin commands.  May also be specified as [1m-b[22m.
+                      [1mcommand [22mCommand names.  May also be specified as [1m-c[22m.
+                      [1mdirectory[0m
+                              Directory names.  May also be specified as [1m-d[22m.
+                      [1mdisabled[0m
+                              Names of disabled shell builtins.
+                      [1menabled [22mNames of enabled shell builtins.
+                      [1mexport  [22mNames of exported shell variables.  May also be specified as [1m-e[22m.
+                      [1mfile    [22mFile and directory names, similar to [1mreadline[22m's  filename  completion.
+                              May also be specified as [1m-f[22m.
+                      [1mfunction[0m
+                              Names of shell functions.
+                      [1mgroup   [22mGroup names.  May also be specified as [1m-g[22m.
+                      [1mhelptopic[0m
+                              Help topics as accepted by the [1mhelp [22mbuiltin.
+                      [1mhostname[0m
+                              Hostnames,  as  taken  from  the  file specified by the [1mHOSTFILE [22mshell
+                              variable.
+                      [1mjob     [22mJob names, if job control is active.  May also be specified as [1m-j[22m.
+                      [1mkeyword [22mShell reserved words.  May also be specified as [1m-k[22m.
+                      [1mrunning [22mNames of running jobs, if job control is active.
+                      [1mservice [22mService names.  May also be specified as [1m-s[22m.
+                      [1msetopt  [22mValid arguments for the [1m-o [22moption to the [1mset [22mbuiltin.
+                      [1mshopt   [22mShell option names as accepted by the [1mshopt [22mbuiltin.
+                      [1msignal  [22mSignal names.
+                      [1mstopped [22mNames of stopped jobs, if job control is active.
+                      [1muser    [22mUser names.  May also be specified as [1m-u[22m.
+                      [1mvariable[0m
+                              Names of all shell variables.  May also be specified as [1m-v[22m.
+              [1m-C [4m[22mcommand[0m
+                      [4mcommand[24m is executed in a subshell environment, and its output is used  as  the
+                      possible completions.  Arguments are passed as with the [1m-F [22moption.
+              [1m-F [4m[22mfunction[0m
+                      The  shell  function  [4mfunction[24m  is  executed in the current shell environment.
+                      When the function is executed, the first argument ([1m$1[22m) is the name of the com‐
+                      mand whose arguments are being completed, the second argument ([1m$2[22m) is the word
+                      being completed, and the third argument ([1m$3[22m) is the word  preceding  the  word
+                      being completed on the current command line.  When [4mfunction[24m finishes, program‐
+                      mable completion retrieves the possible completions from the value of the [1mCOM‐[0m
+                      [1mPREPLY [22marray variable.
+              [1m-G [4m[22mglobpat[0m
+                      Expand the pathname expansion pattern [4mglobpat[24m to generate the possible comple‐
+                      tions.
+              [1m-P [4m[22mprefix[0m
+                      Add  [4mprefix[24m  to  the beginning of each possible completion after all other op‐
+                      tions have been applied.
+              [1m-S [4m[22msuffix[0m
+                      Append [4msuffix[24m to each possible completion after all other  options  have  been
+                      applied.
+              [1m-W [4m[22mwordlist[0m
+                      Split  the [4mwordlist[24m using the characters in the [1mIFS [22mspecial variable as delim‐
+                      iters, and expand each  resulting  word.   Shell  quoting  is  honored  within
+                      [4mwordlist[24m,  in  order  to  provide  a  mechanism for the words to contain shell
+                      metacharacters or characters in the value of [1mIFS[22m.   The  possible  completions
+                      are  the  members of the resultant list which match a prefix of the word being
+                      completed.
+              [1m-X [4m[22mfilterpat[0m
+                      [4mfilterpat[24m is a pattern as used for pathname expansion.  It is applied  to  the
+                      list of possible completions generated by the preceding options and arguments,
+                      and  each completion matching [4mfilterpat[24m is removed from the list.  A leading [1m![0m
+                      in [4mfilterpat[24m negates the pattern; in this case, any  completion  not  matching
+                      [4mfilterpat[24m is removed.
+
+              The  return  value  is true unless an invalid option is supplied, an option other than
+              [1m-p[22m, [1m-r[22m, [1m-D[22m, [1m-E[22m, or [1m-I [22mis supplied without a [4mname[24m argument, an attempt is made  to  re‐
+              move  a  completion  specification for a [4mname[24m for which no specification exists, or an
+              error occurs adding a completion specification.
+
+       [1mcompopt [22m[[1m-o [4m[22moption[24m] [[1m-DEI[22m] [[1m+o [4m[22moption[24m] [[4mname[24m]
+              Modify completion options for each [4mname[24m according to the  [4moption[24ms,  or  for  the  cur‐
+              rently-executing  completion  if  no  [4mname[24ms are supplied.  If no [4moption[24ms are supplied,
+              display the completion options for each [4mname[24m or the current completion.  The  possible
+              values of [4moption[24m are those valid for the [1mcomplete [22mbuiltin described above.
+
+              The  [1m-D  [22moption indicates that other supplied options should apply to the command com‐
+              pletion; the [1m-E [22moption indicates that other supplied options should apply  to  command
+              completion;  and  the  [1m-I [22moption indicates that other supplied options should apply to
+              completion on the initial word on the line.  These are determined in the same  way  as
+              the [1mcomplete [22mbuiltin.
+
+              If  multiple  options  are  supplied, the [1m-D [22moption takes precedence over [1m-E[22m, and both
+              take precedence over [1m-I[22m.
+
+              The return value is true unless an invalid option is supplied, an attempt is  made  to
+              modify the options for a [4mname[24m for which no completion specification exists, or an out‐
+              put error occurs.
+
+       [1mcontinue [22m[[4mn[24m]
+              [1mcontinue  [22mresumes  the  next  iteration  of the enclosing [1mfor[22m, [1mwhile[22m, [1muntil[22m, or [1mselect[0m
+              loop.  If [4mn[24m is specified, [1mbash [22mresumes the [4mn[24mth enclosing loop.  [4mn[24m must be ≥ 1.   If  [4mn[0m
+              is  greater  than  the number of enclosing loops, the shell resumes the last enclosing
+              loop (the loop).  The return value is 0 unless [4mn[24m is not greater than or equal to 1.
+
+       [1mdeclare [22m[[1m-aAfFgiIlnrtux[22m] [[1m-p[22m] [[4mname[24m[=[4mvalue[24m] ...]
+       [1mtypeset [22m[[1m-aAfFgiIlnrtux[22m] [[1m-p[22m] [[4mname[24m[=[4mvalue[24m] ...]
+              Declare variables and/or give them attributes.  If no [4mname[24ms are given then display the
+              values of variables or functions.  The [1m-p [22moption will display the attributes and  val‐
+              ues of each [4mname[24m.  When [1m-p [22mis used with [4mname[24m arguments, additional options, other than
+              [1m-f [22mand [1m-F[22m, are ignored.
+
+              When  [1m-p  [22mis  supplied without [4mname[24m arguments, [1mdeclare [22mwill display the attributes and
+              values of all variables having the attributes specified by the additional options.  If
+              no other options are supplied with [1m-p[22m, [1mdeclare [22mwill display the attributes and  values
+              of all shell variables.  The [1m-f [22moption restricts the display to shell functions.
+
+              The [1m-F [22moption inhibits the display of function definitions; only the function name and
+              attributes  are  printed.   If  the  [1mextdebug [22mshell option is enabled using [1mshopt[22m, the
+              source file name and line number where each [4mname[24m is defined  are  displayed  as  well.
+              The [1m-F [22moption implies [1m-f[22m.
+
+              The  [1m-g  [22moption  forces  variables to be created or modified at the global scope, even
+              when [1mdeclare [22mis executed in a shell function.  It is ignored when [1mdeclare [22mis not  exe‐
+              cuted in a shell function.
+
+              The [1m-I [22moption causes local variables to inherit the attributes (except the [4mnameref[24m at‐
+              tribute) and value of any existing variable with the same [4mname[24m at a surrounding scope.
+              If there is no existing variable, the local variable is initially unset.
+
+              The  following  options can be used to restrict output to variables with the specified
+              attribute or to give variables attributes:
+              [1m-a     [22mEach [4mname[24m is an indexed array variable (see [1mArrays [22min [4mbash[24m(1)).
+              [1m-A     [22mEach [4mname[24m is an associative array variable (see [1mArrays [22min [4mbash[24m(1)).
+              [1m-f     [22mEach [4mname[24m refers to a shell function.
+              [1m-i     [22mThe variable is treated as an integer; arithmetic  evaluation  (see  [1mARITHMETIC[0m
+                     [1mEVALUATION [22min [4mbash[24m(1)) is performed when the variable is assigned a value.
+              [1m-l     [22mWhen  the variable is assigned a value, all upper-case characters are converted
+                     to lower-case.  The upper-case attribute is disabled.
+              [1m-n     [22mGive each [4mname[24m the [4mnameref[24m attribute, making it a  name  reference  to  another
+                     variable.   That  other  variable  is defined by the value of [4mname[24m.  All refer‐
+                     ences, assignments, and attribute modifications to [4mname[24m, except those using  or
+                     changing  the  [1m-n [22mattribute itself, are performed on the variable referenced by
+                     [4mname[24m's value.  The nameref attribute cannot be applied to array variables.
+              [1m-r     [22mMake [4mname[24ms readonly.  These names cannot then be assigned values by  subsequent
+                     assignment statements or unset.
+              [1m-t     [22mGive each [4mname[24m the [4mtrace[24m attribute.  Traced functions inherit the [1mDEBUG [22mand [1mRE‐[0m
+                     [1mTURN  [22mtraps from the calling shell.  The trace attribute has no special meaning
+                     for variables.
+              [1m-u     [22mWhen the variable is assigned a value, all lower-case characters are  converted
+                     to upper-case.  The lower-case attribute is disabled.
+              [1m-x     [22mMark each [4mname[24m for export to subsequent commands via the environment.
+
+              Using  instead  of turns off the specified attribute instead, with the exceptions that
+              [1m+a [22mand [1m+A [22mmay not be used to destroy array variables and [1m+r [22mwill not remove the  read‐
+              only attribute.
+
+              When  used  in a function, [1mdeclare [22mand [1mtypeset [22mmake each [4mname[24m local, as with the [1mlocal[0m
+              command, unless the [1m-g [22moption is supplied.  If a variable name is followed by  =[4mvalue[24m,
+              the  value  of the variable is set to [4mvalue[24m.  When using [1m-a [22mor [1m-A [22mand the compound as‐
+              signment syntax to create array variables, additional attributes do  not  take  effect
+              until subsequent assignments.
+
+              The  return  value is 0 unless an invalid option is encountered, an attempt is made to
+              define a function using an attempt is made to assign a value to a  readonly  variable,
+              an  attempt  is made to assign a value to an array variable without using the compound
+              assignment syntax (see [1mArrays [22min [4mbash[24m(1)), one of the [4mnames[24m is not a valid shell vari‐
+              able name, an attempt is made to turn off readonly status for a readonly variable,  an
+              attempt  is made to turn off array status for an array variable, or an attempt is made
+              to display a non-existent function with [1m-f[22m.
+
+       [1mdirs [-clpv] [+[4m[22mn[24m[1m] [-[4m[22mn[24m[1m][0m
+              Without options, display the list of currently remembered  directories.   The  default
+              display is on a single line with directory names separated by spaces.  Directories are
+              added  to  the  list with the [1mpushd [22mcommand; the [1mpopd [22mcommand removes entries from the
+              list.  The current directory is always the first directory in the stack.
+
+              Options, if supplied, have the following meanings:
+              [1m-c     [22mClears the directory stack by deleting all of the entries.
+              [1m-l     [22mProduces a listing using full pathnames; the  default  listing  format  uses  a
+                     tilde to denote the home directory.
+              [1m-p     [22mPrint the directory stack with one entry per line.
+              [1m-v     [22mPrint  the  directory  stack with one entry per line, prefixing each entry with
+                     its index in the stack.
+              [1m+[4m[22mn[24m     Displays the [4mn[24mth entry counting from the left of the list shown  by  [1mdirs  [22mwhen
+                     invoked without options, starting with zero.
+              [1m-[4m[22mn[24m     Displays  the  [4mn[24mth entry counting from the right of the list shown by [1mdirs [22mwhen
+                     invoked without options, starting with zero.
+
+              The return value is 0 unless an invalid option is supplied or [4mn[24m indexes beyond the end
+              of the directory stack.
+
+       [1mdisown [22m[[1m-ar[22m] [[1m-h[22m] [[4mid[24m ...]
+              Without options, remove each [4mid[24m from the table of active jobs.  Each [4mid[24m may be  a  job
+              specification  [4mjobspec[24m  or  a process ID [4mpid[24m; if [4mid[24m is a [4mpid[24m, [1mdisown [22muses the job con‐
+              taining [4mpid[24m as [4mjobspec[24m.
+
+              If the [1m-h [22moption is supplied, [1mdisown [22mdoes not remove the jobs corresponding to each [4mid[0m
+              from the jobs table, but rather marks them so the shell does not send  [1mSIGHUP  [22mto  the
+              job if the shell receives a [1mSIGHUP[22m.
+
+              If  no  [4mid[24m  is supplied, the [1m-a [22moption means to remove or mark all jobs; the [1m-r [22moption
+              without an [4mid[24m argument removes or marks running jobs.  If no [4mid[24m is supplied, and  nei‐
+              ther the [1m-a [22mnor the [1m-r [22moption is supplied, [1mdisown [22mremoves or marks the current job.
+
+              The return value is 0 unless an [4mid[24m does not specify a valid job.
+
+       [1mecho [22m[[1m-neE[22m] [[4marg[24m ...]
+              Output  the  [4marg[24ms, separated by spaces, followed by a newline.  The return status is 0
+              unless a write error occurs.  If [1m-n [22mis specified, the trailing newline is not printed.
+
+              If the [1m-e [22moption is given, [1mecho [22minterprets the following backslash-escaped characters.
+              The [1m-E [22moption disables interpretation of these  escape  characters,  even  on  systems
+              where  they  are interpreted by default.  The [1mxpg_echo [22mshell option determines whether
+              or not [1mecho [22minterprets any options and expands these escape characters.  [1mecho [22mdoes not
+              interpret [1m-- [22mto mean the end of options.
+
+              [1mecho [22minterprets the following escape sequences:
+              [1m\a     [22malert (bell)
+              [1m\b     [22mbackspace
+              [1m\c     [22msuppress further output
+              [1m\e[0m
+              [1m\E     [22man escape character
+              [1m\f     [22mform feed
+              [1m\n     [22mnew line
+              [1m\r     [22mcarriage return
+              [1m\t     [22mhorizontal tab
+              [1m\v     [22mvertical tab
+              [1m\\     [22mbackslash
+              [1m\0[4m[22mnnn[24m  The eight-bit character whose value is the octal value [4mnnn[24m (zero to three octal
+                     digits).
+              [1m\x[4m[22mHH[24m   The eight-bit character whose value is the hexadecimal value [4mHH[24m (one or two hex
+                     digits).
+              [1m\u[4m[22mHHHH[24m The Unicode (ISO/IEC 10646) character whose value is the hexadecimal value [4mHHHH[0m
+                     (one to four hex digits).
+              [1m\U[4m[22mHHHHHHHH[0m
+                     The Unicode (ISO/IEC 10646) character whose value is the hexadecimal value [4mHHH‐[0m
+                     [4mHHHHH[24m (one to eight hex digits).
+
+              [1mecho [22mwrites any unrecognized backslash-escaped characters unchanged.
+
+       [1menable [22m[[1m-a[22m] [[1m-dnps[22m] [[1m-f [4m[22mfilename[24m] [[4mname[24m ...]
+              Enable and disable builtin shell commands.  Disabling a builtin allows  an  executable
+              file  which  has  the same name as a shell builtin to be executed without specifying a
+              full pathname, even though the shell normally searches for builtins before files.
+
+              If [1m-n [22mis supplied, each [4mname[24m is disabled; otherwise, [4mname[24ms are enabled.  For  example,
+              to use the [1mtest [22mbinary found using [1mPATH [22minstead of the shell builtin version, run
+
+              If  no  [4mname[24m  arguments are supplied, or if the [1m-p [22moption is supplied, print a list of
+              shell builtins.  With no other option arguments, the  list  consists  of  all  enabled
+              shell  builtins.  If [1m-n [22mis supplied, print only disabled builtins.  If [1m-a [22mis supplied,
+              the list printed includes all builtins, with an indication of whether or not  each  is
+              enabled.  The [1m-s [22moption means to restrict the output to the POSIX [4mspecial[24m builtins.
+
+              The  [1m-f [22moption means to load the new builtin command [4mname[24m from shared object [4mfilename[24m,
+              on systems that support dynamic loading.  If [4mfilename[24m does not contain a  slash,  [1mBash[0m
+              will  use  the  value of the [1mBASH_LOADABLES_PATH [22mvariable as a colon-separated list of
+              directories in which to search for [4mfilename[24m.  The default for  [1mBASH_LOADABLES_PATH  [22mis
+              system-dependent,  and may include to force a search of the current directory.  The [1m-d[0m
+              option will delete a builtin previously loaded with [1m-f[22m.  If [4m-s[24m is used  with  [4m-f[24m,  the
+              new builtin becomes a POSIX special builtin.
+
+              If  no  options are supplied and a [4mname[24m is not a shell builtin, [1menable [22mwill attempt to
+              load [4mname[24m from a shared object named [4mname[24m, as if the command were
+
+              The return value is 0 unless a [4mname[24m is not a shell builtin or there is an error  load‐
+              ing a new builtin from a shared object.
+
+       [1meval [22m[[4marg[24m ...]
+              Concatenate  the  [4marg[24ms  together  into  a single command, separating them with spaces.
+              [1mBash [22mthen reads and execute this command, and returns its exit status  as  the  return
+              status of [1meval[22m.  If there are no [4margs[24m, or only null arguments, [1meval [22mreturns 0.
+
+       [1mexec [22m[[1m-cl[22m] [[1m-a [4m[22mname[24m] [[4mcommand[24m [[4marguments[24m]]
+              If  [4mcommand[24m  is specified, it replaces the shell without creating a new process.  [4mcom‐[0m
+              [4mmand[24m cannot be a shell builtin or function.  The [4marguments[24m  become  the  arguments  to
+              [4mcommand[24m.   If  the  [1m-l [22moption is supplied, the shell places a dash at the beginning of
+              the zeroth argument passed to [4mcommand[24m.  This is what [4mlogin[24m(1)  does.   The  [1m-c  [22moption
+              causes [4mcommand[24m to be executed with an empty environment.  If [1m-a [22mis supplied, the shell
+              passes [4mname[24m as the zeroth argument to the executed command.
+
+              If  [4mcommand[24m  cannot be executed for some reason, a non-interactive shell exits, unless
+              the [1mexecfail [22mshell option is enabled.  In that case, it returns a non-zero status.  An
+              interactive shell returns a non-zero status if the file cannot be  executed.   A  sub‐
+              shell exits unconditionally if [1mexec [22mfails.
+
+              If  [4mcommand[24m  is  not specified, any redirections take effect in the current shell, and
+              the return status is 0.  If there is a redirection error, the return status is 1.
+
+       [1mexit [22m[[4mn[24m]
+              Cause the shell to exit with a status of [4mn[24m.  If [4mn[24m is omitted, the exit status is  that
+              of  the  last  command executed.  Any trap on [1mEXIT [22mis executed before the shell termi‐
+              nates.
+
+       [1mexport [22m[[1m-fn[22m] [[4mname[24m[=[4mvalue[24m]] ...
+       [1mexport -p [-f][0m
+              The supplied [4mnames[24m are marked for automatic export to the environment of  subsequently
+              executed commands.  If the [1m-f [22moption is given, the [4mnames[24m refer to functions.
+
+              The [1m-n [22moption unexports, or removes the export attribute, from each [4mname[24m.  If no [4mnames[0m
+              are  given,  or  if only the [1m-p [22moption is supplied, [1mexport [22mdisplays a list of names of
+              all exported variables on the standard output.  Using [1m-p [22mand [1m-f [22mtogether displays  ex‐
+              ported  functions.   The [1m-p [22moption displays output in a form that may be reused as in‐
+              put.
+
+              [1mexport [22mallows the value of a variable to be set when it is exported or  unexported  by
+              following the variable name with =[4mvalue[24m.  This sets the value of the variable to [4mvalue[0m
+              while  modifying  the  export attribute.  [1mexport [22mreturns an exit status of 0 unless an
+              invalid option is encountered, one of the [4mnames[24m is not a valid shell variable name, or
+              [1m-f [22mis supplied with a [4mname[24m that is not a function.
+
+       [1mfalse  [22mDoes nothing; returns a non-zero status.
+
+       [1mfc [22m[[1m-e [4m[22mename[24m] [[1m-lnr[22m] [[4mfirst[24m] [[4mlast[24m]
+       [1mfc -s [22m[[4mpat[24m=[4mrep[24m] [[4mcmd[24m]
+              The first form selects a range of commands from [4mfirst[24m to [4mlast[24m from  the  history  list
+              and  displays  or  edits  and  re-executes them.  [4mFirst[24m and [4mlast[24m may be specified as a
+              string (to locate the last command beginning with that string) or as a number (an  in‐
+              dex  into the history list, where a negative number is used as an offset from the cur‐
+              rent command number).
+
+              When listing, a [4mfirst[24m or [4mlast[24m of 0 is equivalent to -1 and -0  is  equivalent  to  the
+              current  command  (usually  the [1mfc [22mcommand); otherwise 0 is equivalent to -1 and -0 is
+              invalid.  If [4mlast[24m is not specified, it is set to the current command for  listing  (so
+              that  prints the last 10 commands) and to [4mfirst[24m otherwise.  If [4mfirst[24m is not specified,
+              it is set to the previous command for editing and -16 for listing.
+
+              If the [1m-l [22moption is supplied, the commands are listed on the standard output.  The  [1m-n[0m
+              option  suppresses the command numbers when listing.  The [1m-r [22moption reverses the order
+              of the commands.
+
+              Otherwise, [1mfc [22minvokes the editor named by [4mename[24m on a file containing  those  commands.
+              If  [4mename[24m  is not supplied, [1mfc [22muses the value of the [1mFCEDIT [22mvariable, and the value of
+              [1mEDITOR [22mif [1mFCEDIT [22mis not set.  If neither variable is set, [1mfc [22muses [4mvi.[24m When editing  is
+              complete,  [1mfc  [22mreads  the  file containing the edited commands and echoes and executes
+              them.
+
+              In the second form, [1mfc [22mre-executes [4mcommand[24m after replacing each instance of  [4mpat[24m  with
+              [4mrep[24m.  [4mCommand[24m is interpreted the same as [4mfirst[24m above.
+
+              A  useful  alias to use with [1mfc [22mis so that typing runs the last command beginning with
+              and typing re-executes the last command.
+
+              If the first form is used, the return value is zero unless an invalid  option  is  en‐
+              countered  or  [4mfirst[24m or [4mlast[24m specify history lines out of range.  When editing and re-
+              executing a file of commands, the return value is the value of the last  command  exe‐
+              cuted  or  failure  if an error occurs with the temporary file.  If the second form is
+              used, the return status is that of the re-executed command, unless [4mcmd[24m does not  spec‐
+              ify a valid history entry, in which case [1mfc [22mreturns a non-zero status.
+
+       [1mfg [22m[[4mjobspec[24m]
+              Resume  [4mjobspec[24m  in  the  foreground,  and make it the current job.  If [4mjobspec[24m is not
+              present, [1mfg [22muses the shell's notion of the [4mcurrent[24m [4mjob[24m.  The return value is  that  of
+              the command placed into the foreground, or failure if run when job control is disabled
+              or, when run with job control enabled, if [4mjobspec[24m does not specify a valid job or [4mjob‐[0m
+              [4mspec[24m specifies a job that was started without job control.
+
+       [1mgetopts [4m[22moptstring[24m [4mname[24m [[4marg[24m ...]
+              [1mgetopts  [22mis used by shell scripts and functions to parse positional parameters and ob‐
+              tain options and their arguments.  [4moptstring[24m contains the option characters to be rec‐
+              ognized; if a character is followed by a colon, the option is expected to have an  ar‐
+              gument, which should be separated from it by white space.  The colon and question mark
+              characters may not be used as option characters.
+
+              Each  time  it  is invoked, [1mgetopts [22mplaces the next option in the shell variable [4mname[24m,
+              initializing [4mname[24m if it does not exist, and the index  of  the  next  argument  to  be
+              processed into the variable [1mOPTIND[22m.  [1mOPTIND [22mis initialized to 1 each time the shell or
+              a  shell  script is invoked.  When an option requires an argument, [1mgetopts [22mplaces that
+              argument into the variable [1mOPTARG[22m.
+
+              The shell does not reset [1mOPTIND [22mautomatically; it must be manually reset between  mul‐
+              tiple  calls  to  [1mgetopts [22mwithin the same shell invocation to use a new set of parame‐
+              ters.
+
+              When it reaches the end of options, [1mgetopts [22mexits with a  return  value  greater  than
+              zero.  [1mOPTIND [22mis set to the index of the first non-option argument, and [4mname[24m is set to
+              ?.
+
+              [1mgetopts  [22mnormally parses the positional parameters, but if more arguments are supplied
+              as [4marg[24m values, [1mgetopts [22mparses those instead.
+
+              [1mgetopts [22mcan report errors in two ways.  If the  first  character  of  [4moptstring[24m  is  a
+              colon, [1mgetopts [22muses [4msilent[24m error reporting.  In normal operation, [1mgetopts [22mprints diag‐
+              nostic  messages  when  it encounters invalid options or missing option arguments.  If
+              the variable [1mOPTERR [22mis set to 0, [1mgetopts [22mdoes not display any error messages, even  if
+              the first character of [4moptstring[24m is not a colon.
+
+              If [1mgetopts [22mdetects an invalid option, it places ? into [4mname[24m and, if not silent, prints
+              an error message and unsets [1mOPTARG[22m.  If [1mgetopts [22mis silent, it assigns the option char‐
+              acter found to [1mOPTARG [22mand does not print a diagnostic message.
+
+              If  a  required argument is not found, and [1mgetopts [22mis not silent, it sets the value of
+              [4mname[24m to a question mark ([1m?[22m), unsets [1mOPTARG[22m,  and  prints  a  diagnostic  message.   If
+              [1mgetopts [22mis silent, it sets the value of [4mname[24m to a colon ([1m:[22m) and sets [1mOPTARG [22mto the op‐
+              tion character found.
+
+              [1mgetopts  [22mreturns  true  if  an option, specified or unspecified, is found.  It returns
+              false if the end of options is encountered or an error occurs.
+
+       [1mhash [22m[[1m-lr[22m] [[1m-p [4m[22mfilename[24m] [[1m-dt[22m] [[4mname[24m]
+              Each time [1mhash [22mis invoked, it remembers the full pathname of the command [4mname[24m  as  de‐
+              termined  by  searching  the directories in [1m$PATH[22m.  Any previously-remembered pathname
+              associated with [4mname[24m is discarded.  If the [1m-p [22moption is supplied, [1mhash  [22muses  [4mfilename[0m
+              as the full pathname of the command.
+
+              The  [1m-r  [22moption causes the shell to forget all remembered locations.  Assigning to the
+              [1mPATH [22mvariable also clears all hashed filenames.  The [1m-d [22moption  causes  the  shell  to
+              forget the remembered location of each [4mname[24m.
+
+              If  the  [1m-t  [22moption  is  supplied, [1mhash [22mprints the full pathname corresponding to each
+              [4mname[24m.  If multiple [4mname[24m arguments are supplied with [1m-t[22m, [1mhash [22mprints  the  [4mname[24m  before
+              the  corresponding  hashed  full  pathname.  The [1m-l [22moption displays output in a format
+              that may be reused as input.
+
+              If no arguments are given, or if only [1m-l [22mis supplied, [1mhash  [22mprints  information  about
+              remembered commands.  The [1m-t[22m, [1m-d[22m, and [1m-p [22moptions (the options that act on the [4mname[24m ar‐
+              guments)  are  mutually exclusive.  Only one will be active.  If more than one is sup‐
+              plied, [1m-t [22mhas higher priority than [1m-p[22m, and both have higher priority than [1m-d[22m.
+
+              The return status is zero unless a [4mname[24m is not found or an invalid option is supplied.
+
+       [1mhelp [22m[[1m-dms[22m] [[4mpattern[24m]
+              Display helpful information about builtin commands.  If  [4mpattern[24m  is  specified,  [1mhelp[0m
+              gives  detailed help on all commands matching [4mpattern[24m as described below; otherwise it
+              displays a list of all the builtins and shell compound commands.
+
+              Options, if supplied, have the follow meanings:
+
+              [1m-d     [22mDisplay a short description of each [4mpattern[0m
+              [1m-m     [22mDisplay the description of each [4mpattern[24m in a manpage-like format
+              [1m-s     [22mDisplay only a short usage synopsis for each [4mpattern[0m
+
+              If [4mpattern[24m contains pattern matching characters  (see  [1mPattern  Matching  [22mabove)  it's
+              treated as a shell pattern and [1mhelp [22mprints the description of each help topic matching
+              [4mpattern[24m.
+
+              If not, and [4mpattern[24m exactly matches the name of a help topic, [1mhelp [22mprints the descrip‐
+              tion  associated with that topic.  Otherwise, [1mhelp [22mperforms prefix matching and prints
+              the descriptions of all matching help topics.
+
+              The return status is 0 unless no command matches [4mpattern[24m.
+
+       [1mhistory [[4m[22mn[24m[1m][0m
+       [1mhistory -c[0m
+       [1mhistory -d [4m[22moffset[0m
+       [1mhistory -d [4m[22mstart[24m-[4mend[0m
+       [1mhistory -anrw [22m[[4mfilename[24m]
+       [1mhistory -p [4m[22marg[24m [[4marg[24m ...]
+       [1mhistory -s [4m[22marg[24m [[4marg[24m ...]
+              With no options, display the command history list with numbers.  Entries prefixed with
+              a [1m* [22mhave been modified.  An argument of [4mn[24m lists only the last [4mn[24m entries.  If the shell
+              variable [1mHISTTIMEFORMAT [22mis set and not null, it is used as a format string  for  [4mstrf‐[0m
+              [4mtime[24m(3)  to  display  the time stamp associated with each displayed history entry.  If
+              [1mhistory [22muses [1mHISTTIMEFORMAT[22m, it does not print an intervening space between  the  for‐
+              matted time stamp and the history entry.
+
+              If  [4mfilename[24m  is supplied, [1mhistory [22muses it as the name of the history file; if not, it
+              uses the value of [1mHISTFILE[22m.  If [4mfilename[24m is not supplied  and  [1mHISTFILE  [22mis  unset  or
+              null, the [1m-a, -n, -r, [22mand [1m-w [22moptions have no effect.
+
+              Options, if supplied, have the following meanings:
+              [1m-c     [22mClear  the history list by deleting all the entries.  This can be used with the
+                     other options to replace the history list.
+              [1m-d [4m[22moffset[0m
+                     Delete the history entry at position [4moffset[24m.  If [4moffset[24m is negative, it is  in‐
+                     terpreted  as  relative to one greater than the last history position, so nega‐
+                     tive indices count back from the end of the history, and an index of -1  refers
+                     to the current [1mhistory -d [22mcommand.
+              [1m-d [4m[22mstart[24m-[4mend[0m
+                     Delete the range of history entries between positions [4mstart[24m and [4mend[24m, inclusive.
+                     Positive  and  negative  values  for [4mstart[24m and [4mend[24m are interpreted as described
+                     above.
+              [1m-a     [22mAppend the history lines to the history file.  These are history lines  entered
+                     since  the  beginning  of the current [1mbash [22msession, but not already appended to
+                     the history file.
+              [1m-n     [22mRead the history lines not already read from the history file and add  them  to
+                     the  current  history list.  These are lines appended to the history file since
+                     the beginning of the current [1mbash [22msession.
+              [1m-r     [22mRead the history file and append its contents to the current history list.
+              [1m-w     [22mWrite the current history list to the history  file,  overwriting  the  history
+                     file.
+              [1m-p     [22mPerform  history  substitution  on the following [4margs[24m and display the result on
+                     the standard output, without storing the results in the history list.  Each [4marg[0m
+                     must be quoted to disable normal history expansion.
+              [1m-s     [22mStore the [4margs[24m in the history list as a single entry.  The last command in  the
+                     history list is removed before adding the [4margs[24m.
+
+              If the [1mHISTTIMEFORMAT [22mvariable is set, [1mhistory [22mwrites the time stamp information asso‐
+              ciated  with  each  history entry to the history file, marked with the history comment
+              character as described above.  When the history file is read, lines beginning with the
+              history comment character followed immediately by a digit  are  interpreted  as  time‐
+              stamps for the following history entry.
+
+              The  return  value is 0 unless an invalid option is encountered, an error occurs while
+              reading or writing the history file, an invalid [4moffset[24m or range is supplied as an  ar‐
+              gument to [1m-d[22m, or the history expansion supplied as an argument to [1m-p [22mfails.
+
+       [1mjobs [22m[[1m-lnprs[22m] [ [4mjobspec[24m ... ]
+       [1mjobs -x [4m[22mcommand[24m [ [4margs[24m ... ]
+              The first form lists the active jobs.  The options have the following meanings:
+              [1m-l     [22mList process IDs in addition to the normal information.
+              [1m-n     [22mDisplay information only about jobs that have changed status since the user was
+                     last notified of their status.
+              [1m-p     [22mList only the process ID of the job's process group leader.
+              [1m-r     [22mDisplay only running jobs.
+              [1m-s     [22mDisplay only stopped jobs.
+
+              If  [4mjobspec[24m is supplied, [1mjobs [22mrestricts output to information about that job.  The re‐
+              turn status is 0 unless an invalid option is encountered or an invalid [4mjobspec[24m is sup‐
+              plied.
+
+              If the [1m-x [22moption is supplied, [1mjobs [22mreplaces any [4mjobspec[24m found in [4mcommand[24m or [4margs[24m  with
+              the  corresponding  process group ID, and executes [4mcommand[24m, passing it [4margs[24m, returning
+              its exit status.
+
+       [1mkill [22m[[1m-s [4m[22msigspec[24m | [1m-n [4m[22msignum[24m | [1m-[4m[22msigspec[24m] [4mid[24m [ ... ]
+       [1mkill -l[22m|[1m-L [22m[[4msigspec[24m | [4mexit_status[24m]
+              Send the signal specified by [4msigspec[24m or [4msignum[24m to the  processes  named  by  each  [4mid[24m.
+              Each  [4mid[24m  may be a job specification [4mjobspec[24m or a process ID [4mpid[24m.  [4msigspec[24m is either a
+              case-insensitive signal name such as [1mSIGKILL [22m(with or without the  [1mSIG  [22mprefix)  or  a
+              signal number; [4msignum[24m is a signal number.  If [4msigspec[24m is not supplied, then [1mkill [22msends
+              [1mSIGTERM[22m.
+
+              The [1m-l [22moption lists the signal names.  If any arguments are supplied when [1m-l [22mis given,
+              [1mkill  [22mlists  the  names  of the signals corresponding to the arguments, and the return
+              status is 0.  The [4mexit_status[24m argument to [1m-l [22mis a number specifying  either  a  signal
+              number or the exit status of a process terminated by a signal; if it is supplied, [1mkill[0m
+              prints the name of the signal that caused the process to terminate.  [1mkill [22massumes that
+              process  exit  statuses are greater than 128; anything less than that is a signal num‐
+              ber.  The [1m-L [22moption is equivalent to [1m-l[22m.
+
+              [1mkill [22mreturns true if at least one signal was successfully sent, or false if  an  error
+              occurs or an invalid option is encountered.
+
+       [1mlet [4m[22marg[24m [[4marg[24m ...]
+              Each  [4marg[24m  is  evaluated  as  an  arithmetic  expression (see [1mARITHMETIC EVALUATION [22min
+              [4mbash[24m(1)).  If the last [4marg[24m evaluates to 0, [1mlet [22mreturns 1; otherwise [1mlet [22mreturns 0.
+
+       [1mlocal [22m[[4moption[24m] [[4mname[24m[=[4mvalue[24m] ... | - ]
+              For each argument, create a local variable named [4mname[24m and assign it [4mvalue[24m.  The [4moption[0m
+              can be any of the options accepted by [1mdeclare[22m.  When [1mlocal [22mis used within a  function,
+              it  causes  the  variable [4mname[24m to have a visible scope restricted to that function and
+              its children.  It is an error to use [1mlocal [22mwhen not within a function.
+
+              If [4mname[24m is -, it makes the set of shell options local to the function in  which  [1mlocal[0m
+              is  invoked: any shell options changed using the [1mset [22mbuiltin inside the function after
+              the call to [1mlocal [22mare restored to their original values  when  the  function  returns.
+              The  restore  is performed as if a series of [1mset [22mcommands were executed to restore the
+              values that were in place before the function.
+
+              With no operands, [1mlocal [22mwrites a list of local variables to the standard output.
+
+              The return status is 0 unless [1mlocal [22mis used outside a function,  an  invalid  [4mname[24m  is
+              supplied, or [4mname[24m is a readonly variable.
+
+       [1mlogout [[4m[22mn[24m[1m][0m
+              Exit a login shell, returning a status of [4mn[24m to the shell's parent.
+
+       [1mmapfile [22m[[1m-d [4m[22mdelim[24m] [[1m-n [4m[22mcount[24m] [[1m-O [4m[22morigin[24m] [[1m-s [4m[22mcount[24m] [[1m-t[22m] [[1m-u [4m[22mfd[24m] [[1m-C [4m[22mcallback[24m] [[1m-c [4m[22mquantum[24m]
+       [[4marray[24m]
+       [1mreadarray [22m[[1m-d [4m[22mdelim[24m] [[1m-n [4m[22mcount[24m] [[1m-O [4m[22morigin[24m] [[1m-s [4m[22mcount[24m] [[1m-t[22m] [[1m-u [4m[22mfd[24m] [[1m-C [4m[22mcallback[24m] [[1m-c [4m[22mquan‐[0m
+       [4mtum[24m] [[4marray[24m]
+              Read  lines  from  the  standard input, or from file descriptor [4mfd[24m if the [1m-u [22moption is
+              supplied, into the indexed array variable [4marray[24m.  The variable [1mMAPFILE [22mis the  default
+              [4marray[24m.  Options, if supplied, have the following meanings:
+              [1m-d     [22mUse the first character of [4mdelim[24m to terminate each input line, rather than new‐
+                     line.   If  [4mdelim[24m  is  the  empty string, [1mmapfile [22mwill terminate a line when it
+                     reads a NUL character.
+              [1m-n     [22mCopy at most [4mcount[24m lines.  If [4mcount[24m is 0, copy all lines.
+              [1m-O     [22mBegin assigning to [4marray[24m at index [4morigin[24m.  The default index is 0.
+              [1m-s     [22mDiscard the first [4mcount[24m lines read.
+              [1m-t     [22mRemove a trailing [4mdelim[24m (default newline) from each line read.
+              [1m-u     [22mRead lines from file descriptor [4mfd[24m instead of the standard input.
+              [1m-C     [22mEvaluate [4mcallback[24m each time [4mquantum[24m lines are read.  The  [1m-c  [22moption  specifies
+                     [4mquantum[24m.
+              [1m-c     [22mSpecify the number of lines read between each call to [4mcallback[24m.
+
+              If  [1m-C  [22mis specified without [1m-c[22m, the default quantum is 5000.  When [4mcallback[24m is evalu‐
+              ated, it is supplied the index of the next array element to be assigned and  the  line
+              to  be  assigned to that element as additional arguments.  [4mcallback[24m is evaluated after
+              the line is read but before the array element is assigned.
+
+              If not supplied with an explicit origin, [1mmapfile [22mwill clear [4marray[24m before assigning  to
+              it.
+
+              [1mmapfile [22mreturns zero unless an invalid option or option argument is supplied, [4marray[24m is
+              invalid or unassignable, or if [4marray[24m is not an indexed array.
+
+       [1mpopd [22m[-[1mn[22m] [+[4mn[24m] [-[4mn[24m]
+              Remove entries from the directory stack.  The elements are numbered from 0 starting at
+              the  first  directory listed by [1mdirs[22m, so [1mpopd [22mis equivalent to With no arguments, [1mpopd[0m
+              removes the top directory from the stack, and changes to the new top directory.  Argu‐
+              ments, if supplied, have the following meanings:
+              [1m-n     [22mSuppress the normal change of directory  when  removing  directories  from  the
+                     stack, only manipulate the stack.
+              [1m+[4m[22mn[24m     Remove the [4mn[24mth entry counting from the left of the list shown by [1mdirs[22m, starting
+                     with  zero, from the stack.  For example: removes the first directory, the sec‐
+                     ond.
+              [1m-[4m[22mn[24m     Remove the [4mn[24mth entry counting from the right of the list shown by [1mdirs[22m,  start‐
+                     ing with zero.  For example: removes the last directory, the next to last.
+
+              If  the top element of the directory stack is modified, and the [4m-n[24m option was not sup‐
+              plied, [1mpopd [22muses the [1mcd [22mbuiltin to change to the directory at the top  of  the  stack.
+              If the [1mcd [22mfails, [1mpopd [22mreturns a non-zero value.
+
+              Otherwise, [1mpopd [22mreturns false if an invalid option is supplied, the directory stack is
+              empty, or [4mn[24m specifies a non-existent directory stack entry.
+
+              If  the  [1mpopd  [22mcommand is successful, [1mbash [22mruns [1mdirs [22mto show the final contents of the
+              directory stack, and the return status is 0.
+
+       [1mprintf [22m[[1m-v [4m[22mvar[24m] [4mformat[24m [[4marguments[24m]
+              Write the formatted [4marguments[24m to the standard output under the control of the  [4mformat[24m.
+              The  [1m-v  [22moption  assigns the output to the variable [4mvar[24m rather than printing it to the
+              standard output.
+
+              The [4mformat[24m is a character string which contains three types of objects: plain  charac‐
+              ters,  which  are  simply copied to standard output, character escape sequences, which
+              are converted and copied to the standard output, and format  specifications,  each  of
+              which  causes  printing  of the next successive [4margument[24m.  In addition to the standard
+              [4mprintf[24m(3) format characters [1mcCsSndiouxXeEfFgGaA[22m, [1mprintf [22minterprets the following addi‐
+              tional format specifiers:
+              [1m%b     [22mcauses [1mprintf [22mto expand backslash escape sequences in the  corresponding  [4margu‐[0m
+                     [4mment[24m in the same way as [1mecho -e[22m.
+              [1m%q     [22mcauses  [1mprintf  [22mto  output  the  corresponding [4margument[24m in a format that can be
+                     reused as shell input.  [1m%q [22mand [1m%Q [22muse the [1m$ [22mquoting style if any characters  in
+                     the argument string require it, and backslash quoting otherwise.  If the format
+                     string  uses  the  [4mprintf[24m  alternate form, these two formats quote the argument
+                     string using single quotes.
+              [1m%Q     [22mlike [1m%q[22m, but applies any supplied precision to the [4margument[24m before quoting it.
+              [1m%([4m[22mdatefmt[24m[1m)T[0m
+                     causes [1mprintf [22mto output the date-time string resulting from using [4mdatefmt[24m as  a
+                     format string for [4mstrftime[24m(3).  The corresponding [4margument[24m is an integer repre‐
+                     senting  the  number  of seconds since the epoch.  This format specifier recog‐
+                     nizes two special argument values: -1 represents the current time, and -2  rep‐
+                     resents  the  time the shell was invoked.  If no argument is specified, conver‐
+                     sion behaves as if -1 had been supplied.  This is an  exception  to  the  usual
+                     [1mprintf [22mbehavior.
+
+              The  %b,  %q, and %T format specifiers all use the field width and precision arguments
+              from the format specification and write that many bytes from (or use that wide a field
+              for) the expanded argument, which usually contains more characters than the original.
+
+              The %n format specifier accepts a corresponding argument that is treated  as  a  shell
+              variable name.
+
+              The %s and %c format specifiers accept an l (long) modifier, which forces them to con‐
+              vert the argument string to a wide-character string and apply any supplied field width
+              and  precision in terms of characters, not bytes.  The %S and %C format specifiers are
+              equivalent to %ls and %lc, respectively.
+
+              Arguments to non-string format specifiers are treated as C constants,  except  that  a
+              leading  plus  or  minus  sign is allowed, and if the leading character is a single or
+              double quote, the value is the numeric value of the  following  character,  using  the
+              current locale.
+
+              The  [4mformat[24m is reused as necessary to consume all of the [4marguments[24m.  If the [4mformat[24m re‐
+              quires more [4marguments[24m than are supplied, the extra format specifications behave as  if
+              a  zero  value or null string, as appropriate, had been supplied.  The return value is
+              zero on success, non-zero if an invalid option is supplied or a  write  or  assignment
+              error occurs.
+
+       [1mpushd [22m[[1m-n[22m] [+[4mn[24m] [-[4mn[24m]
+       [1mpushd [22m[[1m-n[22m] [[4mdir[24m]
+              Add a directory to the top of the directory stack, or rotate the stack, making the new
+              top  of  the  stack the current working directory.  With no arguments, [1mpushd [22mexchanges
+              the top two elements of the directory stack.  Arguments, if supplied, have the follow‐
+              ing meanings:
+              [1m-n     [22mSuppress the normal change of directory when rotating or adding directories  to
+                     the stack, only manipulate the stack.
+              [1m+[4m[22mn[24m     Rotate  the stack so that the [4mn[24mth directory (counting from the left of the list
+                     shown by [1mdirs[22m, starting with zero) is at the top.
+              [1m-[4m[22mn[24m     Rotates the stack so that the [4mn[24mth directory (counting from  the  right  of  the
+                     list shown by [1mdirs[22m, starting with zero) is at the top.
+              [4mdir[24m    Adds [4mdir[24m to the directory stack at the top.
+
+              After  the  stack has been modified, if the [1m-n [22moption was not supplied, [1mpushd [22muses the
+              [1mcd [22mbuiltin to change to the directory at the top of the stack.  If the [1mcd [22mfails, [1mpushd[0m
+              returns a non-zero value.
+
+              Otherwise, if no arguments are supplied, [1mpushd [22mreturns zero unless the directory stack
+              is empty.  When rotating the directory stack, [1mpushd [22mreturns zero unless the  directory
+              stack is empty or [4mn[24m specifies a non-existent directory stack element.
+
+              If  the  [1mpushd [22mcommand is successful, [1mbash [22mruns [1mdirs [22mto show the final contents of the
+              directory stack.
+
+       [1mpwd [22m[[1m-LP[22m]
+              Print the absolute pathname of the current working directory.   The  pathname  printed
+              contains  no  symbolic links if the [1m-P [22moption is supplied or the [1m-o physical [22moption to
+              the [1mset [22mbuiltin command is enabled.  If the [1m-L [22moption is used,  the  pathname  printed
+              may contain symbolic links.  The return status is 0 unless an error occurs while read‐
+              ing the name of the current directory or an invalid option is supplied.
+
+       [1mread [22m[[1m-Eers[22m] [[1m-a [4m[22maname[24m] [[1m-d [4m[22mdelim[24m] [[1m-i [4m[22mtext[24m] [[1m-n [4m[22mnchars[24m] [[1m-N [4m[22mnchars[24m] [[1m-p [4m[22mprompt[24m] [[1m-t [4m[22mtimeout[24m]
+       [[1m-u [4m[22mfd[24m] [[4mname[24m ...]
+              Read  one  line from the standard input, or from the file descriptor [4mfd[24m supplied as an
+              argument to the [1m-u [22moption, split it into words as described in  [4mbash[24m  (1)  under  [1mWord[0m
+              [1mSplitting[22m,  and assign the first word to the first [4mname[24m, the second word to the second
+              [4mname[24m, and so on.  If there are more words than names, the remaining  words  and  their
+              intervening  delimiters  are assigned to the last [4mname[24m.  If there are fewer words read
+              from the input stream than names, the remaining names are assigned empty values.   The
+              characters  in the value of the [1mIFS [22mvariable are used to split the line into words us‐
+              ing the same rules the shell uses for expansion (described  in  [4mbash[24m  (1)  under  [1mWord[0m
+              [1mSplitting[22m).   The  backslash  character  ([1m\[22m)  removes any special meaning for the next
+              character read and is used for line continuation.
+
+              Options, if supplied, have the following meanings:
+              [1m-a [4m[22maname[0m
+                     The words are assigned to sequential  indices  of  the  array  variable  [4maname[24m,
+                     starting  at 0.  [4maname[24m is unset before any new values are assigned.  Other [4mname[0m
+                     arguments are ignored.
+              [1m-d [4m[22mdelim[0m
+                     The first character of [4mdelim[24m terminates the input line,  rather  than  newline.
+                     If  [4mdelim[24m  is  the empty string, [1mread [22mwill terminate a line when it reads a NUL
+                     character.
+              [1m-e     [22mIf the standard input is coming from a terminal, [1mread [22muses [1mreadline [22m(see  [1mREAD‐[0m
+                     [1mLINE [22min [4mbash[24m(1)) to obtain the line.  [1mReadline [22muses the current (or default, if
+                     line  editing  was not previously active) editing settings, but uses [1mreadline[22m's
+                     default filename completion.
+              [1m-E     [22mIf the standard input is coming from a terminal, [1mread [22muses [1mreadline [22m(see  [1mREAD‐[0m
+                     [1mLINE [22min [4mbash[24m(1)) to obtain the line.  [1mReadline [22muses the current (or default, if
+                     line  editing  was not previously active) editing settings, but uses bash's de‐
+                     fault completion, including programmable completion.
+              [1m-i [4m[22mtext[0m
+                     If [1mreadline [22mis being used to read the line, [1mread [22mplaces [4mtext[24m into  the  editing
+                     buffer before editing begins.
+              [1m-n [4m[22mnchars[0m
+                     [1mread [22mreturns after reading [4mnchars[24m characters rather than waiting for a complete
+                     line  of input, unless it encounters EOF or [1mread [22mtimes out, but honors a delim‐
+                     iter if it reads fewer than [4mnchars[24m characters before the delimiter.
+              [1m-N [4m[22mnchars[0m
+                     [1mread [22mreturns after reading exactly [4mnchars[24m characters rather than waiting for  a
+                     complete line of input, unless it encounters EOF or [1mread [22mtimes out.  Any delim‐
+                     iter characters in the input are not treated specially and do not cause [1mread [22mto
+                     return  until  it  has  read [4mnchars[24m characters.  The result is not split on the
+                     characters in [1mIFS[22m; the intent is that the  variable  is  assigned  exactly  the
+                     characters read (with the exception of backslash; see the [1m-r [22moption below).
+              [1m-p [4m[22mprompt[0m
+                     Display [4mprompt[24m on standard error, without a trailing newline, before attempting
+                     to read any input, but only if input is coming from a terminal.
+              [1m-r     [22mBackslash  does not act as an escape character.  The backslash is considered to
+                     be part of the line.  In particular, a backslash-newline pair may not  then  be
+                     used as a line continuation.
+              [1m-s     [22mSilent mode.  If input is coming from a terminal, characters are not echoed.
+              [1m-t [4m[22mtimeout[0m
+                     Cause  [1mread  [22mto time out and return failure if it does not read a complete line
+                     of input (or a specified number of characters) within [4mtimeout[24m seconds.  [4mtimeout[0m
+                     may be a decimal number with a fractional portion following the decimal  point.
+                     This  option  is only effective if [1mread [22mis reading input from a terminal, pipe,
+                     or other special file; it has no effect when reading from  regular  files.   If
+                     [1mread  [22mtimes  out,  it  saves any partial input read into the specified variable
+                     [4mname[24m, and the exit status is greater than 128.  If [4mtimeout[24m is 0,  [1mread  [22mreturns
+                     immediately, without trying to read any data.  In this case, the exit status is
+                     0  if input is available on the specified file descriptor, or the read will re‐
+                     turn EOF, non-zero otherwise.
+              [1m-u [4m[22mfd[24m  Read input from file descriptor [4mfd[24m instead of the standard input.
+
+              Other than the case where [4mdelim[24m is the empty string, [1mread [22mignores any  NUL  characters
+              in the input.
+
+              If no [4mnames[24m are supplied, [1mread [22massigns the line read, without the ending delimiter but
+              otherwise unmodified, to the variable [1mREPLY[22m.
+
+              The  exit  status is zero, unless end-of-file is encountered, [1mread [22mtimes out (in which
+              case the status is greater than 128), a variable assignment error (such  as  assigning
+              to a readonly variable) occurs, or an invalid file descriptor is supplied as the argu‐
+              ment to [1m-u[22m.
+
+       [1mreadonly [22m[[1m-aAf[22m] [[1m-p[22m] [[4mname[24m[=[4mword[24m] ...]
+              The  given  [4mnames[24m are marked readonly; the values of these [4mnames[24m may not be changed by
+              subsequent assignment or unset.  If the [1m-f [22moption is supplied, each [4mname[24m refers  to  a
+              shell  function.   The [1m-a [22moption restricts the variables to indexed arrays; the [1m-A [22mop‐
+              tion restricts the variables to associative arrays.  If both options are supplied,  [1m-A[0m
+              takes precedence.  If no [4mname[24m arguments are supplied, or if the [1m-p [22moption is supplied,
+              print  a  list  of  all readonly names.  The other options may be used to restrict the
+              output to a subset of the set of readonly names.  The [1m-p [22moption displays output  in  a
+              format that may be reused as input.
+
+              [1mreadonly  [22mallows  the  value of a variable to be set at the same time the readonly at‐
+              tribute is changed by following the variable name with =[4mvalue[24m.  This sets the value of
+              the variable is to [4mvalue[24m while modifying the readonly attribute.
+
+              The return status is 0 unless an invalid option is encountered, one of  the  [4mnames[24m  is
+              not a valid shell variable name, or [1m-f [22mis supplied with a [4mname[24m that is not a function.
+
+       [1mreturn [22m[[4mn[24m]
+              Stop executing a shell function or sourced file and return the value specified by [4mn[24m to
+              its  caller.  If [4mn[24m is omitted, the return status is that of the last command executed.
+              If [1mreturn [22mis executed by a trap handler, the last command used to determine the status
+              is the last command executed before the trap handler.  If [1mreturn [22mis executed during  a
+              [1mDEBUG [22mtrap, the last command used to determine the status is the last command executed
+              by the trap handler before [1mreturn [22mwas invoked.
+
+              When  [1mreturn  [22mis  used  to  terminate  execution  of  a script being executed by the [1m.[0m
+              ([1msource[22m) command, it causes the shell to stop executing that script and return  either
+              [4mn[24m or the exit status of the last command executed within the script as the exit status
+              of the script.  If [4mn[24m is supplied, the return value is its least significant 8 bits.
+
+              Any command associated with the [1mRETURN [22mtrap is executed before execution resumes after
+              the function or script.
+
+              The return status is non-zero if [1mreturn [22mis supplied a non-numeric argument, or is used
+              outside a function and not during execution of a script by [1m. [22mor [1msource[22m.
+
+       [1mset [22m[[1m-abefhkmnptuvxBCEHPT[22m] [[1m-o [4m[22moption-name[24m] [[1m--[22m] [[1m-[22m] [[4marg[24m ...]
+       [1mset [22m[[1m+abefhkmnptuvxBCEHPT[22m] [[1m+o [4m[22moption-name[24m] [[1m--[22m] [[1m-[22m] [[4marg[24m ...]
+       [1mset -o[0m
+       [1mset +o [22mWithout  options,  display  the name and value of each shell variable in a format that
+              can be reused as input for setting or resetting the  currently-set  variables.   Read-
+              only  variables cannot be reset.  In posix mode, only shell variables are listed.  The
+              output is sorted according to the current locale.  When options  are  specified,  they
+              set  or  unset  shell attributes.  Any arguments remaining after option processing are
+              treated as values for the positional parameters and are assigned, in order, to [1m$1[22m, [1m$2[22m,
+              ..., [1m$[4m[22mn[24m.  Options, if specified, have the following meanings:
+              [1m-a      [22mEach variable or function that is created or modified is given the export  at‐
+                      tribute and marked for export to the environment of subsequent commands.
+              [1m-b      [22mReport  the  status of terminated background jobs immediately, rather than be‐
+                      fore the next primary prompt or after a foreground command  terminates.   This
+                      is effective only when job control is enabled.
+              [1m-e      [22mExit immediately if a [4mpipeline[24m (which may consist of a single [4msimple[24m [4mcommand[24m),
+                      a  [4mlist[24m,  or  a  [4mcompound[24m [4mcommand[24m (see [1mSHELL GRAMMAR [22min [4mbash[24m(1)), exits with a
+                      non-zero status.  The shell does not exit if the command that fails is part of
+                      the command list immediately following a [1mwhile [22mor [1muntil [22mreserved word, part of
+                      the test following the [1mif [22mor [1melif [22mreserved words, part of any command executed
+                      in a [1m&& [22mor [1m|| [22mlist except the command following the final [1m&& [22mor [1m||[22m,  any  com‐
+                      mand  in  a  pipeline but the last (subject to the state of the [1mpipefail [22mshell
+                      option), or if the command's return value is being inverted with [1m![22m.  If a com‐
+                      pound command other than a subshell returns a non-zero status because  a  com‐
+                      mand  failed  while  [1m-e [22mwas being ignored, the shell does not exit.  A trap on
+                      [1mERR[22m, if set, is executed before the shell exits.  This option applies  to  the
+                      shell environment and each subshell environment separately (see [1mCOMMAND EXECU‐[0m
+                      [1mTION ENVIRONMENT [22min [4mbash[24m(1)), and may cause subshells to exit before executing
+                      all the commands in the subshell.
+
+                      If  a compound command or shell function executes in a context where [1m-e [22mis be‐
+                      ing ignored, none of the commands executed  within  the  compound  command  or
+                      function body will be affected by the [1m-e [22msetting, even if [1m-e [22mis set and a com‐
+                      mand  returns  a failure status.  If a compound command or shell function sets
+                      [1m-e [22mwhile executing in a context where [1m-e [22mis ignored,  that  setting  will  not
+                      have any effect until the compound command or the command containing the func‐
+                      tion call completes.
+              [1m-f      [22mDisable pathname expansion.
+              [1m-h      [22mRemember  the  location of commands as they are looked up for execution.  This
+                      is enabled by default.
+              [1m-k      [22mAll arguments in the form of assignment statements are placed in the  environ‐
+                      ment for a command, not just those that precede the command name.
+              [1m-m      [22mMonitor  mode.   Job control is enabled.  This option is on by default for in‐
+                      teractive shells on systems that support it (see [1mJOB CONTROL [22min [4mbash[24m(1)).  All
+                      processes run in a separate process group.  When a background  job  completes,
+                      the shell prints a line containing its exit status.
+              [1m-n      [22mRead  commands  but  do  not  execute them.  This may be used to check a shell
+                      script for syntax errors.  This is ignored by interactive shells.
+              [1m-o [4m[22moption-name[0m
+                      The [4moption-name[24m can be one of the following:
+                      [1mallexport[0m
+                              Same as [1m-a[22m.
+                      [1mbraceexpand[0m
+                              Same as [1m-B[22m.
+                      [1memacs   [22mUse an emacs-style command line editing interface.  This is enabled by
+                              default when the shell is interactive, unless  the  shell  is  started
+                              with  the [1m--noediting [22moption.  This also affects the editing interface
+                              used for [1mread -e[22m.
+                      [1merrexit [22mSame as [1m-e[22m.
+                      [1merrtrace[0m
+                              Same as [1m-E[22m.
+                      [1mfunctrace[0m
+                              Same as [1m-T[22m.
+                      [1mhashall [22mSame as [1m-h[22m.
+                      [1mhistexpand[0m
+                              Same as [1m-H[22m.
+                      [1mhistory [22mEnable command history, as described in [4mbash[24m(1) under  [1mHISTORY[22m.   This
+                              option is on by default in interactive shells.
+                      [1mignoreeof[0m
+                              The  effect  is  as  if the shell command had been executed (see [1mShell[0m
+                              [1mVariables [22min [4mbash[24m(1)).
+                      [1mkeyword [22mSame as [1m-k[22m.
+                      [1mmonitor [22mSame as [1m-m[22m.
+                      [1mnoclobber[0m
+                              Same as [1m-C[22m.
+                      [1mnoexec  [22mSame as [1m-n[22m.
+                      [1mnoglob  [22mSame as [1m-f[22m.
+                      [1mnolog   [22mCurrently ignored.
+                      [1mnotify  [22mSame as [1m-b[22m.
+                      [1mnounset [22mSame as [1m-u[22m.
+                      [1monecmd  [22mSame as [1m-t[22m.
+                      [1mphysical[0m
+                              Same as [1m-P[22m.
+                      [1mpipefail[0m
+                              If set, the return value of a  pipeline  is  the  value  of  the  last
+                              (rightmost)  command  to  exit  with a non-zero status, or zero if all
+                              commands in the pipeline exit successfully.  This option  is  disabled
+                              by default.
+                      [1mposix   [22mEnable posix mode; change the behavior of [1mbash [22mwhere the default oper‐
+                              ation  differs from the POSIX standard to match the standard.  See [1mSEE[0m
+                              [1mALSO [22min [4mbash[24m(1) for a reference to a document that details  how  posix
+                              mode affects bash's behavior.
+                      [1mprivileged[0m
+                              Same as [1m-p[22m.
+                      [1mverbose [22mSame as [1m-v[22m.
+                      [1mvi      [22mUse  a vi-style command line editing interface.  This also affects the
+                              editing interface used for [1mread -e[22m.
+                      [1mxtrace  [22mSame as [1m-x[22m.
+                      If [1m-o [22mis supplied with no [4moption-name[24m, [1mset [22mprints  the  current  shell  option
+                      settings.   If  [1m+o [22mis supplied with no [4moption-name[24m, [1mset [22mprints a series of [1mset[0m
+                      commands to recreate the current option settings on the standard output.
+              [1m-p      [22mTurn on [4mprivileged[24m mode.  In this mode, the shell does not read the  [1m$ENV  [22mand
+                      [1m$BASH_ENV  [22mfiles,  shell functions are not inherited from the environment, and
+                      the [1mSHELLOPTS[22m, [1mBASHOPTS[22m, [1mCDPATH[22m, and [1mGLOBIGNORE [22mvariables, if they  appear  in
+                      the environment, are ignored.  If the shell is started with the effective user
+                      (group)  id  not  equal  to the real user (group) id, and the [1m-p [22moption is not
+                      supplied, these actions are taken and the effective user id is set to the real
+                      user id.  If the [1m-p [22moption is supplied at startup, the effective  user  id  is
+                      not reset.  Turning this option off causes the effective user and group ids to
+                      be set to the real user and group ids.
+              [1m-r      [22mEnable  restricted  shell  mode.  This option cannot be unset once it has been
+                      set.
+              [1m-t      [22mExit after reading and executing one command.
+              [1m-u      [22mTreat unset variables and parameters other than the special parameters and  or
+                      array  variables subscripted with or as an error when performing parameter ex‐
+                      pansion.  If expansion is attempted on an unset  variable  or  parameter,  the
+                      shell  prints an error message, and, if not interactive, exits with a non-zero
+                      status.
+              [1m-v      [22mPrint shell input lines as they are read.
+              [1m-x      [22mAfter expanding each [4msimple[24m [4mcommand[24m, [1mfor [22mcommand, [1mcase  [22mcommand,  [1mselect  [22mcom‐
+                      mand,  or  arithmetic [1mfor [22mcommand, display the expanded value of [1mPS4[22m, followed
+                      by the command and its expanded arguments or  associated  word  list,  to  the
+                      standard error.
+              [1m-B      [22mThe  shell performs brace expansion (see [1mBrace Expansion [22min [4mbash[24m(1)).  This is
+                      on by default.
+              [1m-C      [22mIf set, [1mbash [22mdoes not overwrite an existing file with the [1m>[22m, [1m>&[22m, and [1m<>  [22mredi‐
+                      rection  operators.  Using the redirection operator [1m>| [22minstead of [1m> [22mwill over‐
+                      ride this and force the creation of an output file.
+              [1m-E      [22mIf set, any trap on [1mERR [22mis inherited by  shell  functions,  command  substitu‐
+                      tions,  and commands executed in a subshell environment.  The [1mERR [22mtrap is nor‐
+                      mally not inherited in such cases.
+              [1m-H      [22mEnable [1m!  [22mstyle history substitution.  This option is on by default  when  the
+                      shell is interactive.
+              [1m-P      [22mIf set, the shell does not resolve symbolic links when executing commands such
+                      as  [1mcd [22mthat change the current working directory.  It uses the physical direc‐
+                      tory structure instead.  By default, [1mbash [22mfollows the logical chain of  direc‐
+                      tories when performing commands which change the current directory.
+              [1m-T      [22mIf  set,  any traps on [1mDEBUG [22mand [1mRETURN [22mare inherited by shell functions, com‐
+                      mand substitutions, and commands executed in a subshell environment.  The  [1mDE‐[0m
+                      [1mBUG [22mand [1mRETURN [22mtraps are normally not inherited in such cases.
+              [1m--      [22mIf  no  arguments follow this option, unset the positional parameters.  Other‐
+                      wise, set the positional parameters to the [4marg[24ms, even if some  of  them  begin
+                      with a [1m-[22m.
+              [1m-       [22mSignal the end of options, and assign all remaining [4marg[24ms to the positional pa‐
+                      rameters.   The  [1m-x  [22mand [1m-v [22moptions are turned off.  If there are no [4marg[24ms, the
+                      positional parameters remain unchanged.
+
+              The options are off by default unless otherwise noted.  Using + rather than  -  causes
+              these  options to be turned off.  The options can also be specified as arguments to an
+              invocation of the shell.  The current set of options may be found in [1m$-[22m.   The  return
+              status is always zero unless an invalid option is encountered.
+
+       [1mshift [22m[[4mn[24m]
+              Rename  positional  parameters  from [4mn[24m+1 ... to [1m$1 ....  [22mParameters represented by the
+              numbers [1m$# [22mdown to [1m$#[22m-[4mn[24m+1 are unset.  [4mn[24m must be a non-negative  number  less  than  or
+              equal  to [1m$#[22m.  If [4mn[24m is 0, no parameters are changed.  If [4mn[24m is not given, it is assumed
+              to be 1.  If [4mn[24m is greater than [1m$#[22m, the positional parameters are not changed.  The re‐
+              turn status is greater than zero if [4mn[24m is greater than [1m$# [22mor less than zero;  otherwise
+              0.
+
+       [1mshopt [22m[[1m-pqsu[22m] [[1m-o[22m] [[4moptname[24m ...]
+              Toggle  the  values of settings controlling optional shell behavior.  The settings can
+              be either those listed below, or, if the [1m-o [22moption is used, those available  with  the
+              [1m-o [22moption to the [1mset [22mbuiltin command.
+
+              With  no  options, or with the [1m-p [22moption, display a list of all settable options, with
+              an indication of whether or not each is set; if any [4moptnames[24m are supplied, the  output
+              is  restricted  to those options.  The [1m-p [22moption displays output in a form that may be
+              reused as input.
+
+              Other options have the following meanings:
+              [1m-s     [22mEnable (set) each [4moptname[24m.
+              [1m-u     [22mDisable (unset) each [4moptname[24m.
+              [1m-q     [22mSuppresses normal output (quiet mode); the return status indicates whether  the
+                     [4moptname[24m  is  set or unset.  If multiple [4moptname[24m arguments are supplied with [1m-q[22m,
+                     the return status is zero if all [4moptnames[24m are enabled; non-zero otherwise.
+              [1m-o     [22mRestricts the values of [4moptname[24m to be those defined for the [1m-o  [22moption  to  the
+                     [1mset [22mbuiltin.
+
+              If  either  [1m-s [22mor [1m-u [22mis used with no [4moptname[24m arguments, [1mshopt [22mshows only those options
+              which are set or unset, respectively.  Unless otherwise noted, the [1mshopt  [22moptions  are
+              disabled (unset) by default.
+
+              The  return  status when listing options is zero if all [4moptnames[24m are enabled, non-zero
+              otherwise.  When setting or unsetting options, the return status  is  zero  unless  an
+              [4moptname[24m is not a valid shell option.
+
+              The list of [1mshopt [22moptions is:
+
+              [1marray_expand_once[0m
+                      If  set,  the  shell suppresses multiple evaluation of associative and indexed
+                      array subscripts during  arithmetic  expression  evaluation,  while  executing
+                      builtins  that  can perform variable assignments, and while executing builtins
+                      that perform array dereferencing.
+              [1massoc_expand_once[0m
+                      Deprecated; a synonym for [1marray_expand_once[22m.
+              [1mautocd  [22mIf set, a command name that is the name of a directory is executed  as  if  it
+                      were  the argument to the [1mcd [22mcommand.  This option is only used by interactive
+                      shells.
+              [1mbash_source_fullpath[0m
+                      If set, filenames added to the [1mBASH_SOURCE [22marray  variable  are  converted  to
+                      full pathnames (see [1mShell Variables [22mabove).
+              [1mcdable_vars[0m
+                      If  set,  an argument to the [1mcd [22mbuiltin command that is not a directory is as‐
+                      sumed to be the name of a variable whose value is the directory to change to.
+              [1mcdspell [22mIf set, the [1mcd [22mcommand attempts to correct minor errors in the spelling  of  a
+                      directory  component.   Minor  errors include transposed characters, a missing
+                      character, and one extra character.  If [1mcd [22mcorrects  the  directory  name,  it
+                      prints  the corrected filename, and the command proceeds.  This option is only
+                      used by interactive shells.
+              [1mcheckhash[0m
+                      If set, [1mbash [22mchecks that a command found in the hash table exists before  try‐
+                      ing to execute it.  If a hashed command no longer exists, [1mbash [22mperforms a nor‐
+                      mal path search.
+              [1mcheckjobs[0m
+                      If  set,  [1mbash [22mlists the status of any stopped and running jobs before exiting
+                      an interactive shell.  If any jobs are running, [1mbash [22mdefers the exit  until  a
+                      second  exit  is  attempted without an intervening command (see [1mJOB CONTROL [22min
+                      [4mbash[24m(1)).  The shell always postpones exiting if any jobs are stopped.
+              [1mcheckwinsize[0m
+                      If set, [1mbash [22mchecks the window size after each external (non-builtin)  command
+                      and, if necessary, updates the values of [1mLINES [22mand [1mCOLUMNS[22m, using the file de‐
+                      scriptor  associated with the standard error if it is a terminal.  This option
+                      is enabled by default.
+              [1mcmdhist [22mIf set, [1mbash [22mattempts to save all lines of a multiple-line command in the same
+                      history entry.  This allows easy re-editing of multi-line commands.  This  op‐
+                      tion  is  enabled by default, but only has an effect if command history is en‐
+                      abled, as described in [4mbash[24m(1) under [1mHISTORY[22m.
+              [1mcompat31[0m
+              [1mcompat32[0m
+              [1mcompat40[0m
+              [1mcompat41[0m
+              [1mcompat42[0m
+              [1mcompat43[0m
+              [1mcompat44[0m
+                      These control aspects of the shell's compatibility mode (see [1mSHELL COMPATIBIL‐[0m
+                      [1mITY MODE [22min [4mbash[24m(1)).
+              [1mcomplete_fullquote[0m
+                      If set, [1mbash [22mquotes all shell metacharacters in filenames and directory  names
+                      when  performing  completion.  If not set, [1mbash [22mremoves metacharacters such as
+                      the dollar sign from the set of characters that will be  quoted  in  completed
+                      filenames  when  these  metacharacters  appear in shell variable references in
+                      words to be completed.  This means that dollar signs in  variable  names  that
+                      expand  to directories will not be quoted; however, any dollar signs appearing
+                      in filenames will not be quoted, either.  This is active only when bash is us‐
+                      ing backslashes to quote completed filenames.  This variable  is  set  by  de‐
+                      fault, which is the default bash behavior in versions through 4.2.
+              [1mdirexpand[0m
+                      If  set, [1mbash [22mreplaces directory names with the results of word expansion when
+                      performing filename completion.  This changes the  contents  of  the  [1mreadline[0m
+                      editing buffer.  If not set, [1mbash [22mattempts to preserve what the user typed.
+              [1mdirspell[0m
+                      If  set, [1mbash [22mattempts spelling correction on directory names during word com‐
+                      pletion if the directory name initially supplied does not exist.
+              [1mdotglob [22mIf set, [1mbash [22mincludes filenames beginning with a in the  results  of  pathname
+                      expansion.   The filenames [4m.[24m and [4m..[24m must always be matched explicitly, even if
+                      [1mdotglob [22mis set.
+              [1mexecfail[0m
+                      If set, a non-interactive shell will not exit if it cannot  execute  the  file
+                      specified  as  an argument to the [1mexec [22mbuiltin.  An interactive shell does not
+                      exit if [1mexec [22mfails.
+              [1mexpand_aliases[0m
+                      If set, aliases are expanded as described in [4mbash[24m(1) under [1mALIASES[22m.  This  op‐
+                      tion is enabled by default for interactive shells.
+              [1mextdebug[0m
+                      If set at shell invocation, or in a shell startup file, arrange to execute the
+                      debugger  profile before the shell starts, identical to the [1m--debugger [22moption.
+                      If set after invocation, behavior intended for use by debuggers is enabled:
+                      [1m1.     [22mThe [1m-F [22moption to the [1mdeclare [22mbuiltin displays the source file name  and
+                             line  number  corresponding  to each function name supplied as an argu‐
+                             ment.
+                      [1m2.     [22mIf the command run by the [1mDEBUG [22mtrap returns a non-zero value, the next
+                             command is skipped and not executed.
+                      [1m3.     [22mIf the command run by the [1mDEBUG [22mtrap returns a  value  of  2,  and  the
+                             shell  is executing in a subroutine (a shell function or a shell script
+                             executed by the [1m. [22mor [1msource [22mbuiltins), the shell simulates  a  call  to
+                             [1mreturn[22m.
+                      [1m4.     BASH_ARGC  [22mand [1mBASH_ARGV [22mare updated as described in their descriptions
+                             in [4mbash[24m(1)).
+                      [1m5.     [22mFunction tracing is enabled: command substitution, shell functions, and
+                             subshells invoked with [1m( [4m[22mcommand[24m [1m) [22minherit the [1mDEBUG [22mand [1mRETURN [22mtraps.
+                      [1m6.     [22mError tracing is enabled: command substitution,  shell  functions,  and
+                             subshells invoked with [1m( [4m[22mcommand[24m [1m) [22minherit the [1mERR [22mtrap.
+              [1mextglob [22mIf set, enable the extended pattern matching features described in [4mbash[24m(1) un‐
+                      der [1mPathname Expansion[22m.
+              [1mextquote[0m
+                      If  set,  [1m$[4m[22mstring[24m  and [1m$[4m[22mstring[24m quoting is performed within [1m${[4m[22mparameter[24m[1m} [22mexpan‐
+                      sions enclosed in double quotes.  This option is enabled by default.
+              [1mfailglob[0m
+                      If set, patterns which fail to match filenames during pathname  expansion  re‐
+                      sult in an expansion error.
+              [1mforce_fignore[0m
+                      If set, the suffixes specified by the [1mFIGNORE [22mshell variable cause words to be
+                      ignored when performing word completion even if the ignored words are the only
+                      possible  completions.   See  [1mShell  Variables [22min [4mbash[24m(1) for a description of
+                      [1mFIGNORE[22m.  This option is enabled by default.
+              [1mglobasciiranges[0m
+                      If set, range expressions used in pattern matching  bracket  expressions  (see
+                      [1mPattern  Matching  [22min  [4mbash[24m(1))  behave as if in the traditional C locale when
+                      performing comparisons.  That is, pattern matching does not take  the  current
+                      locale's  collating sequence into account, so [1mb [22mwill not collate between [1mA [22mand
+                      [1mB[22m, and upper-case and lower-case ASCII characters will collate together.
+              [1mglobskipdots[0m
+                      If set, pathname expansion will never match the filenames [4m.[24m and [4m..[24m even if the
+                      pattern begins with a This option is enabled by default.
+              [1mglobstar[0m
+                      If set, the pattern [1m** [22mused in a pathname expansion  context  will  match  all
+                      files and zero or more directories and subdirectories.  If the pattern is fol‐
+                      lowed by a [1m/[22m, only directories and subdirectories match.
+              [1mgnu_errfmt[0m
+                      If  set,  shell  error  messages are written in the standard GNU error message
+                      format.
+              [1mhistappend[0m
+                      If set, the history list is appended to the file named by  the  value  of  the
+                      [1mHISTFILE [22mvariable when the shell exits, rather than overwriting the file.
+              [1mhistreedit[0m
+                      If  set,  and [1mreadline [22mis being used, the user is given the opportunity to re-
+                      edit a failed history substitution.
+              [1mhistverify[0m
+                      If set, and [1mreadline [22mis being used, the results of  history  substitution  are
+                      not  immediately  passed  to the shell parser.  Instead, the resulting line is
+                      loaded into the [1mreadline [22mediting buffer, allowing further modification.
+              [1mhostcomplete[0m
+                      If set, and [1mreadline [22mis being used, [1mbash [22mwill attempt to perform hostname com‐
+                      pletion when a word containing a [1m@ [22mis being completed  (see  [1mCompleting  [22munder
+                      [1mREADLINE [22min [4mbash[24m(1)).  This is enabled by default.
+              [1mhuponexit[0m
+                      If  set, [1mbash [22mwill send [1mSIGHUP [22mto all jobs when an interactive login shell ex‐
+                      its.
+              [1minherit_errexit[0m
+                      If set, command substitution inherits the value of the [1merrexit [22moption, instead
+                      of unsetting it in the subshell environment.   This  option  is  enabled  when
+                      posix mode is enabled.
+              [1minteractive_comments[0m
+                      In  an interactive shell, a word beginning with [1m# [22mcauses that word and all re‐
+                      maining characters on that line to be ignored, as in a  non-interactive  shell
+                      (see [1mCOMMENTS [22min [4mbash[24m(1)).  This option is enabled by default.
+              [1mlastpipe[0m
+                      If  set,  and  job control is not active, the shell runs the last command of a
+                      pipeline not executed in the background in the current shell environment.
+              [1mlithist [22mIf set, and the [1mcmdhist [22moption is enabled, multi-line commands  are  saved  to
+                      the  history  with  embedded  newlines  rather than using semicolon separators
+                      where possible.
+              [1mlocalvar_inherit[0m
+                      If set, local variables inherit the value and attributes of a variable of  the
+                      same  name  that  exists at a previous scope before any new value is assigned.
+                      The nameref attribute is not inherited.
+              [1mlocalvar_unset[0m
+                      If set, calling [1munset [22mon local variables in  previous  function  scopes  marks
+                      them  so subsequent lookups find them unset until that function returns.  This
+                      is identical to the behavior of unsetting local variables at the current func‐
+                      tion scope.
+              [1mlogin_shell[0m
+                      The shell sets this option if it is started as a login shell  (see  [1mINVOCATION[0m
+                      in [4mbash[24m(1)).  The value may not be changed.
+              [1mmailwarn[0m
+                      If  set, and a file that [1mbash [22mis checking for mail has been accessed since the
+                      last time it was checked, [1mbash [22mdisplays the message
+              [1mno_empty_cmd_completion[0m
+                      If set, and [1mreadline [22mis being used, [1mbash [22mdoes not  search  [1mPATH  [22mfor  possible
+                      completions when completion is attempted on an empty line.
+              [1mnocaseglob[0m
+                      If  set,  [1mbash [22mmatches filenames in a case-insensitive fashion when performing
+                      pathname expansion (see [1mPathname Expansion [22min [4mbash[24m(1)).
+              [1mnocasematch[0m
+                      If set, [1mbash [22mmatches patterns in a case-insensitive  fashion  when  performing
+                      matching while executing [1mcase [22mor [1m[[ [22mconditional commands, when performing pat‐
+                      tern  substitution  word expansions, or when filtering possible completions as
+                      part of programmable completion.
+              [1mnoexpand_translation[0m
+                      If set, [1mbash [22mencloses the translated results of [1m$[22m... quoting in single  quotes
+                      instead  of  double  quotes.  If the string is not translated, this has no ef‐
+                      fect.
+              [1mnullglob[0m
+                      If set, pathname expansion patterns which match no files (see [1mPathname  Expan‐[0m
+                      [1msion  [22min  [4mbash[24m(1)) expand to nothing and are removed, rather than expanding to
+                      themselves.
+              [1mpatsub_replacement[0m
+                      If set, [1mbash [22mexpands occurrences of [1m& [22min the  replacement  string  of  pattern
+                      substitution  to the text matched by the pattern, as described under [1mParameter[0m
+                      [1mExpansion [22min [4mbash[24m(1).  This option is enabled by default.
+              [1mprogcomp[0m
+                      If set, enable the programmable completion facilities (see  [1mProgrammable  Com‐[0m
+                      [1mpletion [22min [4mbash[24m(1)).  This option is enabled by default.
+              [1mprogcomp_alias[0m
+                      If  set,  and  programmable  completion is enabled, [1mbash [22mtreats a command name
+                      that doesn't have any completions as a possible alias and attempts  alias  ex‐
+                      pansion.   If it has an alias, [1mbash [22mattempts programmable completion using the
+                      command word resulting from the expanded alias.
+              [1mpromptvars[0m
+                      If set, prompt strings  undergo  parameter  expansion,  command  substitution,
+                      arithmetic  expansion,  and quote removal after being expanded as described in
+                      [1mPROMPTING [22min [4mbash[24m(1).  This option is enabled by default.
+              [1mrestricted_shell[0m
+                      The shell sets this option if it is started in restricted mode (see [1mRESTRICTED[0m
+                      [1mSHELL [22min [4mbash[24m(1)).  The value may not be changed.  This is not reset when  the
+                      startup  files are executed, allowing the startup files to discover whether or
+                      not a shell is restricted.
+              [1mshift_verbose[0m
+                      If set, the [1mshift [22mbuiltin prints an error message when the shift count exceeds
+                      the number of positional parameters.
+              [1msourcepath[0m
+                      If set, the [1m. [22m([1msource[22m) builtin uses the value of [1mPATH [22mto  find  the  directory
+                      containing  the  file  supplied  as an argument when the [1m-p [22moption is not sup‐
+                      plied.  This option is enabled by default.
+              [1mvarredir_close[0m
+                      If set, the shell automatically closes file  descriptors  assigned  using  the
+                      [4m{varname}[24m  redirection  syntax (see [1mREDIRECTION [22min [4mbash[24m(1)) instead of leaving
+                      them open when the command completes.
+              [1msyslog_history[0m
+                      If set, command history is logged to syslog.
+              [1mxpg_echo[0m
+                      If set, the [1mecho [22mbuiltin expands backslash-escape sequences  by  default.   If
+                      the [1mposix [22mshell option is also enabled, [1mecho [22mdoes not interpret any options.
+
+       [1msuspend [22m[[1m-f[22m]
+              Suspend  the  execution  of  this  shell  until it receives a [1mSIGCONT [22msignal.  A login
+              shell, or a shell without job control enabled, cannot be suspended; the [1m-f [22moption will
+              override this and force the suspension.  The return status is 0 unless the shell is  a
+              login shell or job control is not enabled and [1m-f [22mis not supplied.
+
+       [1mtest [4m[22mexpr[0m
+       [1m[ [4m[22mexpr[24m [1m][0m
+              Return  a  status  of  0 (true) or 1 (false) depending on the evaluation of the condi‐
+              tional expression [4mexpr[24m.  Each operator and operand must be a separate  argument.   Ex‐
+              pressions are composed of the primaries described in [4mbash[24m(1) under [1mCONDITIONAL EXPRES‐[0m
+              [1mSIONS[22m.  [1mtest [22mdoes not accept any options, nor does it accept and ignore an argument of
+              [1m-- [22mas signifying the end of options.
+
+              Expressions  may be combined using the following operators, listed in decreasing order
+              of precedence.  The evaluation depends on the number of arguments;  see  below.   [1mtest[0m
+              uses operator precedence when there are five or more arguments.
+              [1m! [4m[22mexpr[24m True if [4mexpr[24m is false.
+              [1m( [4m[22mexpr[24m [1m)[0m
+                     Returns the value of [4mexpr[24m.  This may be used to override normal operator prece‐
+                     dence.
+              [4mexpr1[24m -[1ma [4m[22mexpr2[0m
+                     True if both [4mexpr1[24m and [4mexpr2[24m are true.
+              [4mexpr1[24m -[1mo [4m[22mexpr2[0m
+                     True if either [4mexpr1[24m or [4mexpr2[24m is true.
+
+              [1mtest  [22mand  [1m[ [22mevaluate conditional expressions using a set of rules based on the number
+              of arguments.
+
+              0 arguments
+                     The expression is false.
+              1 argument
+                     The expression is true if and only if the argument is not null.
+              2 arguments
+                     If the first argument is [1m![22m, the expression is true if and only  if  the  second
+                     argument is null.  If the first argument is one of the unary conditional opera‐
+                     tors listed in [4mbash[24m(1) under [1mCONDITIONAL EXPRESSIONS[22m, the expression is true if
+                     the unary test is true.  If the first argument is not a valid unary conditional
+                     operator, the expression is false.
+              3 arguments
+                     The  following conditions are applied in the order listed.  If the second argu‐
+                     ment is one of the binary conditional operators listed in [4mbash[24m(1) under  [1mCONDI‐[0m
+                     [1mTIONAL  EXPRESSIONS[22m,  the  result of the expression is the result of the binary
+                     test using the first and third arguments as operands.  The [1m-a [22mand [1m-o  [22moperators
+                     are  considered  binary operators when there are three arguments.  If the first
+                     argument is [1m![22m, the value is the negation of the  two-argument  test  using  the
+                     second  and  third arguments.  If the first argument is exactly [1m( [22mand the third
+                     argument is exactly [1m)[22m, the result is the one-argument test of the second  argu‐
+                     ment.  Otherwise, the expression is false.
+              4 arguments
+                     The  following  conditions are applied in the order listed.  If the first argu‐
+                     ment is [1m![22m, the result is the negation of the three-argument expression composed
+                     of the remaining arguments.  If the first argument is exactly [1m( [22mand the  fourth
+                     argument  is  exactly  [1m)[22m, the result is the two-argument test of the second and
+                     third arguments.  Otherwise, the expression is parsed and  evaluated  according
+                     to precedence using the rules listed above.
+              5 or more arguments
+                     The  expression is parsed and evaluated according to precedence using the rules
+                     listed above.
+
+              When the shell is in posix mode, or if the expression is part of the [1m[[ [22mcommand, the [1m<[0m
+              and [1m> [22moperators sort using the current locale.  If the shell is not in posix mode, the
+              [1mtest [22mand [1m[ [22mcommands sort lexicographically using ASCII ordering.
+
+              The historical operator-precedence parsing with 4 or more arguments can lead to  ambi‐
+              guities  when  it encounters strings that look like primaries.  The POSIX standard has
+              deprecated the [1m-a [22mand [1m-o  [22mprimaries  and  enclosing  expressions  within  parentheses.
+              Scripts  should  no longer use them.  It's much more reliable to restrict test invoca‐
+              tions to a single primary, and to replace uses of [1m-a [22mand [1m-o [22mwith the shell's [1m&& [22mand [1m||[0m
+              list operators.
+
+       [1mtimes  [22mPrint the accumulated user and system times for the shell and for processes  run  from
+              the shell.  The return status is 0.
+
+       [1mtrap [22m[[1m-lpP[22m] [[[4maction[24m] [4msigspec[24m ...]
+              The  [4maction[24m  is a command that is read and executed when the shell receives any of the
+              signals [4msigspec[24m.  If [4maction[24m is absent (and there is a single [4msigspec[24m) or [1m-[22m, each spec‐
+              ified [4msigspec[24m is reset to the value it had when the shell was started.  If  [4maction[24m  is
+              the  null  string  the signal specified by each [4msigspec[24m is ignored by the shell and by
+              the commands it invokes.
+
+              If no arguments are supplied, [1mtrap [22mdisplays the actions associated with  each  trapped
+              signal as a set of [1mtrap [22mcommands that can be reused as shell input to restore the cur‐
+              rent  signal  dispositions.  If [1m-p [22mis given, and [4maction[24m is not present, then [1mtrap [22mdis‐
+              plays the actions associated with each [4msigspec[24m or,  if  none  are  supplied,  for  all
+              trapped  signals,  as  a set of [1mtrap [22mcommands that can be reused as shell input to re‐
+              store the current signal dispositions.  The [1m-P [22moption behaves similarly, but  displays
+              only  the  actions  associated  with  each [4msigspec[24m argument.  [1m-P [22mrequires at least one
+              [4msigspec[24m argument.  The [1m-P [22mor [1m-p [22moptions may be used in a subshell  environment  (e.g.,
+              command  substitution)  and,  as long as they are used before [1mtrap [22mis used to change a
+              signal's handling, will display the state of its parent's traps.
+
+              The [1m-l [22moption prints a list of signal names and  their  corresponding  numbers.   Each
+              [4msigspec[24m  is  either  a  signal name defined in <[4msignal.h[24m>, or a signal number.  Signal
+              names are case insensitive and the [1mSIG [22mprefix is optional.  If [1m-l [22mis supplied with  no
+              [4msigspec[24m arguments, it prints a list of valid signal names.
+
+              If  a [4msigspec[24m is [1mEXIT [22m(0), [4maction[24m is executed on exit from the shell.  If a [4msigspec[24m is
+              [1mDEBUG[22m, [4maction[24m is executed before every [4msimple[24m [4mcommand[24m, [4mfor[24m command, [4mcase[24m command,  [4mse‐[0m
+              [4mlect[24m  command,  (( arithmetic command, [[ conditional command, arithmetic [4mfor[24m command,
+              and before the first command executes in  a  shell  function  (see  [1mSHELL  GRAMMAR  [22min
+              [4mbash[24m(1)).   Refer  to  the  description  of  the  [1mextdebug  [22mshell option (see [1mshopt [22min
+              [4mbash[24m(1)) for details of its effect on the [1mDEBUG [22mtrap.  If a [4msigspec[24m is [1mRETURN[22m,  [4maction[0m
+              is  executed  each  time  a  shell  function or a script executed with the [1m. [22mor [1msource[0m
+              builtins finishes executing.
+
+              If a [4msigspec[24m is [1mERR[22m, [4maction[24m is executed whenever a pipeline (which may  consist  of  a
+              single  simple command), a list, or a compound command returns a non-zero exit status,
+              subject to the following conditions.  The [1mERR [22mtrap is not executed if the failed  com‐
+              mand is part of the command list immediately following a [1mwhile [22mor [1muntil [22mreserved word,
+              part of the test in an [4mif[24m statement, part of a command executed in a [1m&& [22mor [1m|| [22mlist ex‐
+              cept  the command following the final [1m&& [22mor [1m||[22m, any command in a pipeline but the last
+              (subject to the state of the [1mpipefail [22mshell option), or if the command's return  value
+              is  being  inverted using [1m![22m.  These are the same conditions obeyed by the [1merrexit [22m([1m-e[22m)
+              option.
+
+              When the shell is not interactive, signals ignored upon entry to the shell  cannot  be
+              trapped,  reset  or listed.  Interactive shells permit trapping signals ignored on en‐
+              try.  Trapped signals that are not being ignored are reset to their original values in
+              a subshell or subshell environment when one is created.  The return status is false if
+              any [4msigspec[24m is invalid; otherwise [1mtrap [22mreturns true.
+
+       [1mtrue   [22mDoes nothing, returns a 0 status.
+
+       [1mtype [22m[[1m-aftpP[22m] [4mname[24m [[4mname[24m ...]
+              Indicate how each [4mname[24m would be interpreted if used as a command name.
+
+              If the [1m-t [22moption is used, [1mtype [22mprints a string which is one of [4malias[24m,  [4mkeyword[24m,  [4mfunc‐[0m
+              [4mtion[24m, [4mbuiltin[24m, or [4mfile[24m if [4mname[24m is an alias, shell reserved word, function, builtin, or
+              executable  file, respectively.  If the [4mname[24m is not found, [1mtype [22mprints nothing and re‐
+              turns a non-zero exit status.
+
+              If the [1m-p [22moption is used, [1mtype [22meither returns the pathname of the executable file that
+              would be found by searching [1m$PATH [22mfor [4mname[24m or nothing if would not return  [4mfile[24m.   The
+              [1m-P  [22moption forces a [1mPATH [22msearch for each [4mname[24m, even if would not return [4mfile[24m.  If [4mname[0m
+              is present in the table of hashed commands, [1m-p [22mand [1m-P [22mprint the hashed value, which is
+              not necessarily the file that appears first in [1mPATH[22m.
+
+              If the [1m-a [22moption is used, [1mtype [22mprints all of the places that contain a  command  named
+              [4mname[24m.   This  includes  aliases, reserved words, functions, and builtins, but the path
+              search options ([1m-p [22mand [1m-P[22m) can be supplied to restrict the output to executable files.
+              [1mtype [22mdoes not consult the table of hashed commands when using [1m-a  [22mwith  [1m-p[22m,  and  only
+              performs a [1mPATH [22msearch for [4mname[24m.
+
+              The [1m-f [22moption suppresses shell function lookup, as with the [1mcommand [22mbuiltin.  [1mtype [22mre‐
+              turns true if all of the arguments are found, false if any are not found.
+
+       [1mulimit [22m[[1m-HS[22m] [1m-a[0m
+       [1mulimit [22m[[1m-HS[22m] [[1m-bcdefiklmnpqrstuvxPRT [22m[[4mlimit[24m]]
+              Provides control over the resources available to the shell and to processes it starts,
+              on systems that allow such control.
+
+              The  [1m-H [22mand [1m-S [22moptions specify whether the hard or soft limit is set for the given re‐
+              source.  A hard limit cannot be increased by a non-root user once it is  set;  a  soft
+              limit  may  be  increased  up to the value of the hard limit.  If neither [1m-H [22mnor [1m-S [22mis
+              specified, [1mulimit [22msets both the soft and hard limits.
+
+              The value of [4mlimit[24m can be a number in the unit specified for the resource  or  one  of
+              the  special  values [1mhard[22m, [1msoft[22m, or [1munlimited[22m, which stand for the current hard limit,
+              the current soft limit, and no limit,  respectively.   If  [4mlimit[24m  is  omitted,  [1mulimit[0m
+              prints  the  current  value of the soft limit of the resource, unless the [1m-H [22moption is
+              given.  When more than one resource is specified, the limit name and unit,  if  appro‐
+              priate, are printed before the value.  Other options are interpreted as follows:
+              [1m-a     [22mReport all current limits; no limits are set.
+              [1m-b     [22mThe maximum socket buffer size.
+              [1m-c     [22mThe maximum size of core files created.
+              [1m-d     [22mThe maximum size of a process's data segment.
+              [1m-e     [22mThe maximum scheduling priority (
+              [1m-f     [22mThe maximum size of files written by the shell and its children.
+              [1m-i     [22mThe maximum number of pending signals.
+              [1m-k     [22mThe maximum number of kqueues that may be allocated.
+              [1m-l     [22mThe maximum size that may be locked into memory.
+              [1m-m     [22mThe maximum resident set size (many systems do not honor this limit).
+              [1m-n     [22mThe  maximum  number  of  open file descriptors (most systems do not allow this
+                     value to be set).
+              [1m-p     [22mThe pipe size in 512-byte blocks (this may not be set).
+              [1m-q     [22mThe maximum number of bytes in POSIX message queues.
+              [1m-r     [22mThe maximum real-time scheduling priority.
+              [1m-s     [22mThe maximum stack size.
+              [1m-t     [22mThe maximum amount of cpu time in seconds.
+              [1m-u     [22mThe maximum number of processes available to a single user.
+              [1m-v     [22mThe maximum amount of virtual memory available to the shell and, on  some  sys‐
+                     tems, to its children.
+              [1m-x     [22mThe maximum number of file locks.
+              [1m-P     [22mThe maximum number of pseudoterminals.
+              [1m-R     [22mThe maximum time a real-time process can run before blocking, in microseconds.
+              [1m-T     [22mThe maximum number of threads.
+
+              If  [4mlimit[24m  is  supplied,  and the [1m-a [22moption is not used, [4mlimit[24m is the new value of the
+              specified resource.  If no option is supplied, then [1m-f [22mis assumed.
+
+              Values are in 1024-byte increments, except for [1m-t[22m, which is in seconds; [1m-R[22m,  which  is
+              in microseconds; [1m-p[22m, which is in units of 512-byte blocks; [1m-P[22m, [1m-T[22m, [1m-b[22m, [1m-k[22m, [1m-n[22m, and [1m-u[22m,
+              which  are  unscaled values; and, when in posix mode, [1m-c [22mand [1m-f[22m, which are in 512-byte
+              increments.  The return status is 0 unless an invalid option or argument is  supplied,
+              or  an error occurs while setting a new limit.  In POSIX Mode 512-byte blocks are used
+              for the `-c' and `-f' options.
+
+       [1mumask [22m[[1m-p[22m] [[1m-S[22m] [[4mmode[24m]
+              Set the user file-creation mask to [4mmode[24m.  If [4mmode[24m begins with a digit,  it  is  inter‐
+              preted as an octal number; otherwise it is interpreted as a symbolic mode mask similar
+              to  that  accepted by [4mchmod[24m(1).  If [4mmode[24m is omitted, [1mumask [22mprints the current value of
+              the mask.  The [1m-S [22moption without a [4mmode[24m argument prints the mask in a symbolic format;
+              the default output is an octal number.  If the [1m-p [22moption  is  supplied,  and  [4mmode[24m  is
+              omitted,  the  output  is in a form that may be reused as input.  The return status is
+              zero if the mode was successfully changed or if no [4mmode[24m  argument  was  supplied,  and
+              non-zero otherwise.
+
+       [1munalias [22m[-[1ma[22m] [[4mname[24m ...]
+              Remove  each  [4mname[24m  from  the  list of defined aliases.  If [1m-a [22mis supplied, remove all
+              alias definitions.  The return value is true unless a supplied [4mname[24m is not  a  defined
+              alias.
+
+       [1munset [22m[-[1mfv[22m] [-[1mn[22m] [[4mname[24m ...]
+              For  each  [4mname[24m,  remove  the corresponding variable or function.  If the [1m-v [22moption is
+              given, each [4mname[24m refers to a shell variable, and that variable is removed.  If  [1m-f  [22mis
+              specified,  each  [4mname[24m  refers to a shell function, and the function definition is re‐
+              moved.  If the [1m-n [22moption is supplied, and [4mname[24m is a  variable  with  the  [4mnameref[24m  at‐
+              tribute,  [4mname[24m will be unset rather than the variable it references.  [1m-n [22mhas no effect
+              if the [1m-f [22moption is supplied.  Read-only variables and functions  may  not  be  unset.
+              When  variables  or  functions are removed, they are also removed from the environment
+              passed to subsequent commands.  If no options are supplied,  each  [4mname[24m  refers  to  a
+              variable;  if there is no variable by that name, a function with that name, if any, is
+              unset.  Some shell variables may not be unset.  If any  of  [1mBASH_ALIASES[22m,  [1mBASH_ARGV0[22m,
+              [1mBASH_CMDS[22m, [1mBASH_COMMAND[22m, [1mBASH_SUBSHELL[22m, [1mBASHPID[22m, [1mCOMP_WORDBREAKS[22m, [1mDIRSTACK[22m, [1mEPOCHREAL‐[0m
+              [1mTIME[22m, [1mEPOCHSECONDS[22m, [1mFUNCNAME[22m, [1mGROUPS[22m, [1mHISTCMD[22m, [1mLINENO[22m, [1mRANDOM[22m, [1mSECONDS[22m, or [1mSRANDOM [22mare
+              unset,  they  lose their special properties, even if they are subsequently reset.  The
+              exit status is true unless a [4mname[24m is readonly or may not be unset.
+
+       [1mwait [22m[[1m-fn[22m] [[1m-p [4m[22mvarname[24m] [[4mid[24m ...]
+              Wait for each specified child process [4mid[24m and return the termination status of the last
+              [4mid[24m.  Each [4mid[24m may be a process ID [4mpid[24m or a job specification [4mjobspec[24m; if a  jobspec  is
+              supplied, [1mwait [22mwaits for all processes in the job.
+
+              If  no options or [4mid[24ms are supplied, [1mwait [22mwaits for all running background jobs and the
+              last-executed process substitution, if its process id is the same as [1m$![22m, and  the  re‐
+              turn status is zero.
+
+              If  the  [1m-n  [22moption is supplied, [1mwait [22mwaits for any one of the given [4mid[24ms or, if no [4mid[24ms
+              are supplied, any job or process substitution, to complete and returns its  exit  sta‐
+              tus.   If  none of the supplied [4mid[24ms is a child of the shell, or if no [4mid[24ms are supplied
+              and the shell has no unwaited-for children, the exit status is 127.
+
+              If the [1m-p [22moption is supplied, [1mwait [22massigns the process or job identifier  of  the  job
+              for  which the exit status is returned to the variable [4mvarname[24m named by the option ar‐
+              gument.  The variable, which cannot be readonly, will be unset initially,  before  any
+              assignment.  This is useful only when used with the [1m-n [22moption.
+
+              Supplying  the [1m-f [22moption, when job control is enabled, forces [1mwait [22mto wait for each [4mid[0m
+              to terminate before returning its status, instead of returning when it changes status.
+
+              If none of the [4mid[24ms specify one of the shell's active child processes, the return  sta‐
+              tus  is  127.   If [1mwait [22mis interrupted by a signal, any [4mvarname[24m will remain unset, and
+              the return status will be greater than 128, as described  under  [1mSIGNALS  [22min  [4mbash[24m(1).
+              Otherwise, the return status is the exit status of the last [4mid[24m.
+
+[1mSHELL COMPATIBILITY MODE[0m
+       Bash-4.0 introduced the concept of a [4mshell[24m [4mcompatibility[24m [4mlevel[24m, specified as a set of options
+       to  the shopt builtin ([1mcompat31[22m, [1mcompat32[22m, [1mcompat40[22m, [1mcompat41[22m, and so on).  There is only one
+       current compatibility level — each option is mutually exclusive.  The compatibility level  is
+       intended  to  allow users to select behavior from previous versions that is incompatible with
+       newer versions while they migrate scripts to use current features  and  behavior.   It's  in‐
+       tended to be a temporary solution.
+
+       This  section does not mention behavior that is standard for a particular version (e.g., set‐
+       ting [1mcompat32 [22mmeans that quoting the right hand side of the regexp matching  operator  quotes
+       special  regexp  characters in the word, which is default behavior in bash-3.2 and subsequent
+       versions).
+
+       If a user enables, say, [1mcompat32[22m, it may affect the behavior of other compatibility levels up
+       to and including the current compatibility level.  The idea is that each compatibility  level
+       controls  behavior  that  changed  in  that  version of [1mbash[22m, but that behavior may have been
+       present in earlier versions.  For instance, the change to use locale-based  comparisons  with
+       the  [1m[[  [22mcommand  came in bash-4.1, and earlier versions used ASCII-based comparisons, so en‐
+       abling [1mcompat32 [22mwill enable ASCII-based comparisons as well.  That  granularity  may  not  be
+       sufficient  for all uses, and as a result users should employ compatibility levels carefully.
+       Read the documentation for a particular feature to find out the current behavior.
+
+       Bash-4.3 introduced a new shell variable: [1mBASH_COMPAT[22m.  The value assigned to  this  variable
+       (a  decimal version number like 4.2, or an integer corresponding to the [1mcompat[4m[22mNN[24m option, like
+       42) determines the compatibility level.
+
+       Starting with bash-4.4, [1mbash [22mbegan deprecating older compatibility levels.   Eventually,  the
+       options will be removed in favor of [1mBASH_COMPAT[22m.
+
+       Bash-5.0  was the final version for which there was an individual shopt option for the previ‐
+       ous version.  [1mBASH_COMPAT [22mis the only mechanism to control the compatibility  level  in  ver‐
+       sions newer than bash-5.0.
+
+       The  following  table  describes  the behavior changes controlled by each compatibility level
+       setting.  The [1mcompat[4m[22mNN[24m tag is used as shorthand for setting the compatibility level to [4mNN[24m us‐
+       ing one of the following mechanisms.  For versions prior to bash-5.0, the compatibility level
+       may be set using the corresponding [1mcompat[4m[22mNN[24m shopt option.  For bash-4.3 and  later  versions,
+       the [1mBASH_COMPAT [22mvariable is preferred, and it is required for bash-5.1 and later versions.
+
+       [1mcompat31[0m
+              •      Quoting the rhs of the [1m[[ [22mcommand's regexp matching operator (=) has no special
+                     effect.
+
+       [1mcompat32[0m
+              •      The [1m< [22mand [1m> [22moperators to the [1m[[ [22mcommand do not consider the current locale when
+                     comparing strings; they use ASCII ordering.
+
+       [1mcompat40[0m
+              •      The [1m< [22mand [1m> [22moperators to the [1m[[ [22mcommand do not consider the current locale when
+                     comparing  strings;  they  use ASCII ordering.  [1mBash [22mversions prior to bash-4.1
+                     use ASCII collation and [4mstrcmp[24m(3); bash-4.1 and later use the current  locale's
+                     collation sequence and [4mstrcoll[24m(3).
+
+       [1mcompat41[0m
+              •      In posix mode, [1mtime [22mmay be followed by options and still be recognized as a re‐
+                     served word (this is POSIX interpretation 267).
+              •      In  [4mposix[24m  mode, the parser requires that an even number of single quotes occur
+                     in the [4mword[24m portion of a double-quoted parameter expansion and treats them spe‐
+                     cially, so that characters within the single quotes are considered quoted (this
+                     is POSIX interpretation 221).
+
+       [1mcompat42[0m
+              •      The replacement string in double-quoted pattern substitution does  not  undergo
+                     quote removal, as it does in versions after bash-4.2.
+              •      In  posix  mode,  single  quotes are considered special when expanding the [4mword[0m
+                     portion of a double-quoted parameter expansion and can be used to quote a clos‐
+                     ing brace or other special character (this  is  part  of  POSIX  interpretation
+                     221);  in  later  versions,  single quotes are not special within double-quoted
+                     word expansions.
+
+       [1mcompat43[0m
+              •      Word expansion errors are considered non-fatal errors that  cause  the  current
+                     command to fail, even in posix mode (the default behavior is to make them fatal
+                     errors that cause the shell to exit).
+              •      When  executing a shell function, the loop state (while/until/etc.)  is not re‐
+                     set, so [1mbreak [22mor [1mcontinue [22min that function will break or continue loops in  the
+                     calling context.  Bash-4.4 and later reset the loop state to prevent this.
+
+       [1mcompat44[0m
+              •      The shell sets up the values used by [1mBASH_ARGV [22mand [1mBASH_ARGC [22mso they can expand
+                     to the shell's positional parameters even if extended debugging mode is not en‐
+                     abled.
+              •      A  subshell  inherits  loops from its parent context, so [1mbreak [22mor [1mcontinue [22mwill
+                     cause the subshell to exit.  Bash-5.0 and later reset the loop state to prevent
+                     the exit
+              •      Variable assignments preceding builtins like [1mexport [22mand [1mreadonly [22mthat  set  at‐
+                     tributes  continue  to affect variables with the same name in the calling envi‐
+                     ronment even if the shell is not in posix mode.
+
+       [1mcompat50[0m
+              •      Bash-5.1 changed the way [1m$RANDOM [22mis generated to introduce slightly  more  ran‐
+                     domness.  If the shell compatibility level is set to 50 or lower, it reverts to
+                     the  method  from  bash-5.0 and previous versions, so seeding the random number
+                     generator by assigning a value to [1mRANDOM [22mwill produce the same sequence  as  in
+                     bash-5.0.
+              •      If  the command hash table is empty, bash versions prior to bash-5.1 printed an
+                     informational message to that effect, even when producing output  that  can  be
+                     reused  as  input.  Bash-5.1 suppresses that message when the [1m-l [22moption is sup‐
+                     plied.
+
+       [1mcompat51[0m
+              •      The [1munset [22mbuiltin treats attempts to unset array subscripts [1m@ [22mand [1m* [22mdifferently
+                     depending on whether the array is indexed or associative, and differently  than
+                     in previous versions.
+              •      Arithmetic commands ( [1m(([22m...[1m)) [22m) and the expressions in an arithmetic for state‐
+                     ment can be expanded more than once.
+              •      Expressions  used  as  arguments  to arithmetic operators in the [1m[[ [22mconditional
+                     command can be expanded more than once.
+              •      The expressions in substring parameter brace expansion  can  be  expanded  more
+                     than once.
+              •      The expressions in the [1m$(([22m...[1m)) [22mword expansion can be expanded more than once.
+              •      Arithmetic  expressions  used  as indexed array subscripts can be expanded more
+                     than once.
+              •      [1mtest -v[22m, when given an argument of [1mA[@][22m, where [1mA [22mis an existing associative ar‐
+                     ray, will return true if the array has any set elements.   Bash-5.2  will  look
+                     for and report on a key named [1m@[22m.
+              •      The  ${[4mparameter[24m[1m[:]=[4m[22mvalue[24m}  word  expansion will return [4mvalue[24m, before any vari‐
+                     able-specific transformations have been performed (e.g., converting  to  lower‐
+                     case).  Bash-5.2 will return the final value assigned to the variable.
+              •      Parsing  command substitutions will behave as if extended globbing (see the de‐
+                     scription of the [1mshopt [22mbuiltin above) is enabled, so  that  parsing  a  command
+                     substitution  containing  an extglob pattern (say, as part of a shell function)
+                     will not fail.  This assumes the intent is to enable extglob before the command
+                     is executed and word expansions are performed.  It will fail at word  expansion
+                     time if extglob hasn't been enabled by the time the command is executed.
+
+       [1mcompat52[0m
+              •      The  [1mtest  [22mbuiltin  uses its historical algorithm to parse parenthesized subex‐
+                     pressions when given five or more arguments.
+              •      If the [1m-p [22mor [1m-P [22moption is supplied to the [1mbind [22mbuiltin, [1mbind [22mtreats  any  argu‐
+                     ments remaining after option processing as bindable command names, and displays
+                     any key sequences bound to those commands, instead of treating the arguments as
+                     key sequences to bind.
+
+[1mSEE ALSO[0m
+       bash(1), sh(1)
+
+GNU Bash 5.2                               2023 January 27                          [4mBASH_BUILTINS[24m(1)
